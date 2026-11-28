@@ -19,4 +19,14 @@ We'll also have this for both an NHL team and AHL team
 
 Optionality to add more players to any of the sections.
 
+Players can be listed by their specific lines - For forwards 4 lines consisting of a Left Wing (LW), Center (C), and Right Wing(RW) then an extra slot for 13th forward - For defense 3 lines consisting of a Left Defense (LD), Right Defense (RD) then an extra slot for 7th defense - For goalies Starter (Strt), and Backup (Bckp)
+
+Or Players can be grouped by their role.
+
+3 Power play lines
+5 players and players are given positions
+
+3 Penalty kill lines
+4 players and players are given positions
+
 ---
