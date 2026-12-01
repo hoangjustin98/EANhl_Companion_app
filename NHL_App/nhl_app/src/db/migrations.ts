@@ -71,6 +71,21 @@ export const MIGRATIONS: string[] = [
     UNIQUE (draft_class_id, overall_pick)
   );
   `,
+  `
+  ALTER TABLE teams RENAME TO franchises;
+
+  ALTER TABLE players RENAME COLUMN team_id TO franchise_id;
+  ALTER TABLE special_teams_units RENAME COLUMN team_id TO franchise_id;
+  ALTER TABLE draft_classes RENAME COLUMN team_id TO franchise_id;
+
+  DROP INDEX players_team_roster;
+  DROP INDEX special_teams_units_team;
+  DROP INDEX draft_classes_team;
+
+  CREATE INDEX players_franchise_roster ON players(franchise_id, roster);
+  CREATE INDEX special_teams_units_franchise ON special_teams_units(franchise_id);
+  CREATE INDEX draft_classes_franchise ON draft_classes(franchise_id);
+  `,
 ];
 
 export async function migrateDb(db: SQLiteDatabase): Promise<void> {

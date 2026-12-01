@@ -5,7 +5,7 @@ import type { LineupSlot, PlayerRole, Position, Roster, UnitKind, UnitStrength }
 
 type SampleUnit = { name: string; type: UnitStrength; playerIds: string[] };
 
-type SampleTeamFile = {
+type SampleFranchiseFile = {
   team: { name: string; city: string };
   rosters: {
     league: Roster;
@@ -23,25 +23,25 @@ type SampleTeamFile = {
   draftPicks: { label: string; picks: { pick: number; player: string }[] }[];
 };
 
-export async function seedSampleTeam(db: SQLiteDatabase): Promise<void> {
-  const data = sample as SampleTeamFile;
+export async function seedSampleFranchise(db: SQLiteDatabase): Promise<void> {
+  const data = sample as SampleFranchiseFile;
 
   await db.withTransactionAsync(async () => {
-    const team = await db.runAsync(
-      "INSERT INTO teams (name, city, league_size) VALUES (?, ?, 32)",
+    const franchise = await db.runAsync(
+      "INSERT INTO franchises (name, city, league_size) VALUES (?, ?, 32)",
       data.team.name,
       data.team.city,
     );
-    const teamId = team.lastInsertRowId;
+    const franchiseId = franchise.lastInsertRowId;
 
     // The sample file links unit players by its own string ids.
     const playerIds = new Map<string, number>();
     for (const roster of data.rosters) {
       for (const p of roster.players) {
         const result = await db.runAsync(
-          `INSERT INTO players (team_id, roster, name, position, overall, role, line, slot)
+          `INSERT INTO players (franchise_id, roster, name, position, overall, role, line, slot)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-          teamId,
+          franchiseId,
           roster.league,
           p.name,
           p.position,
@@ -61,8 +61,8 @@ export async function seedSampleTeam(db: SQLiteDatabase): Promise<void> {
     for (const [kind, units] of unitGroups) {
       for (const [unitIndex, unit] of units.entries()) {
         const result = await db.runAsync(
-          "INSERT INTO special_teams_units (team_id, kind, strength, name, sort_order) VALUES (?, ?, ?, ?, ?)",
-          teamId,
+          "INSERT INTO special_teams_units (franchise_id, kind, strength, name, sort_order) VALUES (?, ?, ?, ?, ?)",
+          franchiseId,
           kind,
           unit.type,
           unit.name,
@@ -85,8 +85,8 @@ export async function seedSampleTeam(db: SQLiteDatabase): Promise<void> {
 
     for (const [classIndex, draftClass] of data.draftPicks.entries()) {
       const result = await db.runAsync(
-        "INSERT INTO draft_classes (team_id, label, sort_order) VALUES (?, ?, ?)",
-        teamId,
+        "INSERT INTO draft_classes (franchise_id, label, sort_order) VALUES (?, ?, ?)",
+        franchiseId,
         draftClass.label,
         classIndex,
       );

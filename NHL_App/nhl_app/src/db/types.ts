@@ -12,7 +12,7 @@ export type LineupSlot = "LW" | "C" | "RW" | "LD" | "RD";
 export type UnitKind = "PP" | "PK";
 export type UnitStrength = "5on4" | "4on3" | "4on5" | "3on5";
 
-export type Team = {
+export type Franchise = {
   id: number;
   name: string;
   city: string | null;
@@ -20,9 +20,11 @@ export type Team = {
   createdAt: string;
 };
 
+export type RosterCounts = Record<Roster, number>;
+
 export type Player = {
   id: number;
-  teamId: number;
+  franchiseId: number;
   roster: Roster;
   name: string;
   position: Position;
@@ -34,7 +36,7 @@ export type Player = {
 
 export type SpecialTeamsUnit = {
   id: number;
-  teamId: number;
+  franchiseId: number;
   kind: UnitKind;
   strength: UnitStrength;
   name: string;
@@ -49,7 +51,7 @@ export type UnitPlayer = {
 
 export type DraftClass = {
   id: number;
-  teamId: number;
+  franchiseId: number;
   label: string;
   sortOrder: number;
 };
