@@ -7,6 +7,23 @@ import type { Position } from "@/db/types";
 const POSITIONS: Position[] = ["LW", "C", "RW", "LD", "RD", "L/RD", "G"];
 const MAX_NAME_LENGTH = 30;
 
+// Layout spacing as plain styles; some Tailwind layout classes didn't apply on the phone.
+const HEADER = { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8, paddingVertical: 8 } as const;
+const BODY = { alignItems: "center", gap: 28, paddingHorizontal: 20, paddingVertical: 24 } as const;
+const FIELD = { width: "100%", maxWidth: 360, alignItems: "center", gap: 8 } as const;
+const CHIPS = { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 10 } as const;
+const INPUT = {
+  minHeight: 52,
+  borderWidth: 2,
+  borderColor: "#9ca3af",
+  borderRadius: 10,
+  backgroundColor: "#f9fafb",
+  paddingHorizontal: 12,
+  fontSize: 18,
+} as const;
+const INPUT_FOCUSED = { borderColor: "#2563eb", backgroundColor: "#ffffff" } as const;
+const PLACEHOLDER_COLOR = "#9ca3af";
+
 type PlayerFormProps = {
   visible: boolean;
   title: string;
@@ -33,6 +50,7 @@ function FormFields({ title, initial, saving, onSubmit, onCancel }: Omit<PlayerF
   // A new player starts with a blank overall rather than 0.
   const [overallText, setOverallText] = useState(initial.name === "" ? "" : String(initial.overall));
   const [showErrors, setShowErrors] = useState(false);
+  const [focused, setFocused] = useState<"name" | "overall" | null>(null);
 
   const trimmedName = name.trim();
   const overall = Number(overallText);
@@ -52,19 +70,30 @@ function FormFields({ title, initial, saving, onSubmit, onCancel }: Omit<PlayerF
 
   return (
     <KeyboardAvoidingView className="flex-1 bg-white" behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View className="flex-row items-center justify-between border-b border-gray-200 px-4 py-3">
-        <Pressable onPress={onCancel} accessibilityRole="button" className="py-1">
-          <Text className="text-blue-600">Cancel</Text>
+      <View style={HEADER} className="border-b border-gray-200">
+        <Pressable
+          onPress={onCancel}
+          accessibilityRole="button"
+          className="min-h-12 min-w-20 items-center justify-center rounded-lg px-4 active:bg-gray-100"
+        >
+          <Text className="text-lg text-blue-600">Cancel</Text>
         </Pressable>
-        <Text className="text-base font-semibold">{title}</Text>
-        <Pressable onPress={save} disabled={saving} accessibilityRole="button" className="py-1">
-          <Text className={saving ? "text-gray-400" : "font-semibold text-blue-600"}>Save</Text>
+        <Text className="flex-1 text-center text-lg font-semibold" numberOfLines={1}>
+          {title}
+        </Text>
+        <Pressable
+          onPress={save}
+          disabled={saving}
+          accessibilityRole="button"
+          className="min-h-12 min-w-20 items-center justify-center rounded-lg px-4 active:bg-blue-50"
+        >
+          <Text className={`text-lg font-semibold ${saving ? "text-gray-400" : "text-blue-600"}`}>Save</Text>
         </Pressable>
       </View>
 
-      <View className="gap-5 p-4">
-        <View className="gap-1">
-          <Text className="text-sm font-medium text-gray-600">Name</Text>
+      <View style={BODY}>
+        <View style={FIELD}>
+          <Text className="text-base font-medium text-gray-600">Name</Text>
           <TextInput
             value={name}
             onChangeText={setName}
@@ -72,14 +101,19 @@ function FormFields({ title, initial, saving, onSubmit, onCancel }: Omit<PlayerF
             autoCapitalize="words"
             autoCorrect={false}
             autoFocus={initial.name === ""}
-            className="rounded-lg border border-gray-300 px-3 py-2 text-base"
+            textAlign="center"
+            placeholder="Player name"
+            placeholderTextColor={PLACEHOLDER_COLOR}
+            onFocus={() => setFocused("name")}
+            onBlur={() => setFocused(null)}
+            style={[INPUT, { width: "100%" }, focused === "name" && INPUT_FOCUSED]}
           />
           {showErrors && nameError ? <Text className="text-sm text-red-600">{nameError}</Text> : null}
         </View>
 
-        <View className="gap-1">
-          <Text className="text-sm font-medium text-gray-600">Position</Text>
-          <View className="flex-row flex-wrap gap-2">
+        <View style={FIELD}>
+          <Text className="text-base font-medium text-gray-600">Position</Text>
+          <View style={CHIPS}>
             {POSITIONS.map((option) => {
               const selected = option === position;
               return (
@@ -88,23 +122,32 @@ function FormFields({ title, initial, saving, onSubmit, onCancel }: Omit<PlayerF
                   onPress={() => setPosition(option)}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  className={`rounded-full border px-3 py-1.5 ${selected ? "border-blue-600 bg-blue-600" : "border-gray-300"}`}
+                  className={`min-h-12 min-w-16 items-center justify-center rounded-full border px-4 ${
+                    selected ? "border-blue-600 bg-blue-600" : "border-gray-300 active:bg-gray-100"
+                  }`}
                 >
-                  <Text className={selected ? "font-semibold text-white" : "text-gray-700"}>{option}</Text>
+                  <Text className={`text-lg ${selected ? "font-semibold text-white" : "text-gray-700"}`}>
+                    {option}
+                  </Text>
                 </Pressable>
               );
             })}
           </View>
         </View>
 
-        <View className="gap-1">
-          <Text className="text-sm font-medium text-gray-600">Overall</Text>
+        <View style={FIELD}>
+          <Text className="text-base font-medium text-gray-600">Overall</Text>
           <TextInput
             value={overallText}
             onChangeText={setOverallText}
             keyboardType="number-pad"
             maxLength={2}
-            className="w-24 rounded-lg border border-gray-300 px-3 py-2 text-base"
+            textAlign="center"
+            placeholder="0–99"
+            placeholderTextColor={PLACEHOLDER_COLOR}
+            onFocus={() => setFocused("overall")}
+            onBlur={() => setFocused(null)}
+            style={[INPUT, { width: 120 }, focused === "overall" && INPUT_FOCUSED]}
           />
           {showErrors && overallError ? <Text className="text-sm text-red-600">{overallError}</Text> : null}
         </View>
