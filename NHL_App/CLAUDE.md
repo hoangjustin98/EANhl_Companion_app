@@ -8,13 +8,14 @@ A phone app companion for EA NHL franchise mode (see README.md). A save is a **f
 - **Lineups:** the user enters their roster by hand for an NHL team and an AHL team. The default is 13 F / 7 D / 2 G, and any section can hold more players. Players can be viewed by line (4 forward lines of LW-C-RW plus a 13th F; 3 D pairs of LD-RD plus a 7th D; goalies as Starter and Backup) or by role (3 PP units of 5, 3 PK units of 4, each with positions).
 - **Draft pick math:** convert an overall pick number into its round and its pick within that round, and back. Every round has 32 picks, or 33 if the user created a custom team, so the math depends on that setting. E.g. #87 overall is round 3, pick 23 in a 32-team league, or round 3, pick 21 in a 33-team league.
 
-Status: navigation skeleton only. The start screen lists franchises; opening one shows Lineups (NHL/AHL switch, player count) and Drafts tabs, both placeholders. Route files, screens and tab titles share one name per concept (`lineups.tsx` → Lineups, `drafts.tsx` → Drafts). No create or edit screens yet, so data comes from the dev seed. There is no server or accounts; all user data stays on the device.
+Status: the start screen lists franchises; opening one shows Lineups and Drafts tabs. Lineups is view-only: NHL/AHL and Lines/Special teams switches over line, pair, extras, goalie and PP/PK unit cards. Drafts is a placeholder. Route files, screens and tab titles share one name per concept (`lineups.tsx` → Lineups, `drafts.tsx` → Drafts). No create or edit screens yet, so data comes from the dev seed. There is no server or accounts; all user data stays on the device.
 
 ## Stack and layout
 
 - `nhl_app/`: Expo (SDK 58) + React Native + TypeScript, routed with Expo Router, styled with NativeWind 4 (Tailwind 3).
 - Screens live in `nhl_app/src/app/`; other code goes elsewhere under `nhl_app/src/` (`@/` maps to `src/`).
 - Data flow: `src/db` (expo-sqlite, raw SQL, the only code that touches the database) → `src/hooks` (TanStack Query) → screens. `src/db/franchises.ts` → `src/hooks/useFranchises.ts` → `src/app/index.tsx` is the reference example. Query keys live in `src/hooks/queryKeys.ts`; `src/components/StatusView.tsx` renders loading/error/empty states.
+- Plain logic that isn't SQL, a hook or UI goes in `src/lib` (e.g. `src/lib/lineup.ts` groups a team's players into lines and pairs). Special-teams units belong to one team via their own `roster` column.
 - Schema changes go in a new entry appended to `MIGRATIONS` in `src/db/migrations.ts`; never edit a shipped entry. In dev, an empty database is seeded from `src/db/seed/reginaAliens.json`.
 - `nhl_app/AGENTS.md` has Expo's own agent guidance: check the versioned SDK docs rather than memory, and install packages with `npx expo install`. Follow it.
 

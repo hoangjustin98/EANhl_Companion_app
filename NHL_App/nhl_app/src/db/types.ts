@@ -20,8 +20,6 @@ export type Franchise = {
   createdAt: string;
 };
 
-export type RosterCounts = Record<Roster, number>;
-
 export type Player = {
   id: number;
   franchiseId: number;
@@ -37,11 +35,14 @@ export type Player = {
 export type SpecialTeamsUnit = {
   id: number;
   franchiseId: number;
+  roster: Roster;
   kind: UnitKind;
   strength: UnitStrength;
   name: string;
   sortOrder: number;
 };
+
+export type UnitWithPlayers = SpecialTeamsUnit & { players: Player[] };
 
 export type UnitPlayer = {
   unitId: number;

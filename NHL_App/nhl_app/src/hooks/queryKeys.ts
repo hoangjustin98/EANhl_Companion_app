@@ -1,5 +1,10 @@
+import type { Roster } from "@/db/types";
+
 export const queryKeys = {
   franchises: ["franchises"] as const,
   franchise: (id: number) => ["franchises", id] as const,
-  rosterCounts: (franchiseId: number) => ["franchises", franchiseId, "rosterCounts"] as const,
+  roster: (franchiseId: number, roster: Roster) =>
+    ["franchises", franchiseId, "roster", roster] as const,
+  specialTeams: (franchiseId: number, roster: Roster) =>
+    ["franchises", franchiseId, "specialTeams", roster] as const,
 };

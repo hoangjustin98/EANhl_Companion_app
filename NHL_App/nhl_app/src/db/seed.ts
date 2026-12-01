@@ -35,7 +35,7 @@ export async function seedSampleFranchise(db: SQLiteDatabase): Promise<void> {
     const franchiseId = franchise.lastInsertRowId;
 
     // The sample file links unit players by its own string ids.
-    const playerIds = new Map<string, number>();
+    const players = new Map<string, { id: number; roster: Roster }>();
     for (const roster of data.rosters) {
       for (const p of roster.players) {
         const result = await db.runAsync(
@@ -50,7 +50,7 @@ export async function seedSampleFranchise(db: SQLiteDatabase): Promise<void> {
           p.line,
           p.slot,
         );
-        playerIds.set(p.id, result.lastInsertRowId);
+        players.set(p.id, { id: result.lastInsertRowId, roster: roster.league });
       }
     }
 
@@ -60,19 +60,23 @@ export async function seedSampleFranchise(db: SQLiteDatabase): Promise<void> {
     ];
     for (const [kind, units] of unitGroups) {
       for (const [unitIndex, unit] of units.entries()) {
+        const unitPlayers = unit.playerIds.map((sampleId) => {
+          const player = players.get(sampleId);
+          if (player === undefined) {
+            throw new Error(`Sample unit ${unit.name} references unknown player ${sampleId}`);
+          }
+          return player;
+        });
         const result = await db.runAsync(
-          "INSERT INTO special_teams_units (franchise_id, kind, strength, name, sort_order) VALUES (?, ?, ?, ?, ?)",
+          "INSERT INTO special_teams_units (franchise_id, roster, kind, strength, name, sort_order) VALUES (?, ?, ?, ?, ?, ?)",
           franchiseId,
+          unitPlayers[0]?.roster ?? "NHL",
           kind,
           unit.type,
           unit.name,
           unitIndex,
         );
-        for (const [playerIndex, sampleId] of unit.playerIds.entries()) {
-          const playerId = playerIds.get(sampleId);
-          if (playerId === undefined) {
-            throw new Error(`Sample unit ${unit.name} references unknown player ${sampleId}`);
-          }
+        for (const [playerIndex, { id: playerId }] of unitPlayers.entries()) {
           await db.runAsync(
             "INSERT INTO unit_players (unit_id, player_id, sort_order) VALUES (?, ?, ?)",
             result.lastInsertRowId,

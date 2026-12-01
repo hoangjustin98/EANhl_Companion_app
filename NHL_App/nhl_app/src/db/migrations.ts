@@ -86,6 +86,24 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX special_teams_units_franchise ON special_teams_units(franchise_id);
   CREATE INDEX draft_classes_franchise ON draft_classes(franchise_id);
   `,
+  `
+  ALTER TABLE special_teams_units
+    ADD COLUMN roster TEXT NOT NULL DEFAULT 'NHL' CHECK (roster IN ('NHL', 'AHL'));
+
+  UPDATE special_teams_units
+  SET roster = (
+    SELECT p.roster
+    FROM unit_players up
+    JOIN players p ON p.id = up.player_id
+    WHERE up.unit_id = special_teams_units.id
+    ORDER BY up.sort_order
+    LIMIT 1
+  )
+  WHERE EXISTS (SELECT 1 FROM unit_players up WHERE up.unit_id = special_teams_units.id);
+
+  DROP INDEX special_teams_units_franchise;
+  CREATE INDEX special_teams_units_franchise_roster ON special_teams_units(franchise_id, roster);
+  `,
 ];
 
 export async function migrateDb(db: SQLiteDatabase): Promise<void> {
