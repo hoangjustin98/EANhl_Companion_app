@@ -1,0 +1,89 @@
+import type { SQLiteDatabase } from "expo-sqlite";
+
+// Each entry upgrades the schema by one version. Never edit a shipped entry; append a new one.
+export const MIGRATIONS: string[] = [
+  `
+  CREATE TABLE teams (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    city TEXT,
+    league_size INTEGER NOT NULL DEFAULT 32 CHECK (league_size IN (32, 33)),
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE players (
+    id INTEGER PRIMARY KEY,
+    team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    roster TEXT NOT NULL CHECK (roster IN ('NHL', 'AHL')),
+    name TEXT NOT NULL,
+    position TEXT NOT NULL CHECK (position IN ('LW', 'C', 'RW', 'LD', 'RD', 'L/RD', 'G')),
+    overall INTEGER NOT NULL CHECK (overall BETWEEN 0 AND 99),
+    role TEXT NOT NULL CHECK (role IN ('forward', 'extra_forward', 'defense', 'extra_defense', 'starter', 'backup')),
+    line INTEGER CHECK (line >= 1),
+    slot TEXT,
+    CHECK ((role IN ('forward', 'defense')) = (line IS NOT NULL)),
+    CHECK ((line IS NULL) = (slot IS NULL)),
+    CHECK (
+      slot IS NULL
+      OR (role = 'forward' AND slot IN ('LW', 'C', 'RW'))
+      OR (role = 'defense' AND slot IN ('LD', 'RD'))
+    )
+  );
+  CREATE INDEX players_team_roster ON players(team_id, roster);
+  CREATE UNIQUE INDEX players_lineup_slot ON players(team_id, roster, line, slot) WHERE line IS NOT NULL;
+  CREATE UNIQUE INDEX players_one_starter ON players(team_id, roster) WHERE role = 'starter';
+
+  CREATE TABLE special_teams_units (
+    id INTEGER PRIMARY KEY,
+    team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('PP', 'PK')),
+    strength TEXT NOT NULL,
+    name TEXT NOT NULL,
+    sort_order INTEGER NOT NULL,
+    CHECK (
+      (kind = 'PP' AND strength IN ('5on4', '4on3'))
+      OR (kind = 'PK' AND strength IN ('4on5', '3on5'))
+    )
+  );
+  CREATE INDEX special_teams_units_team ON special_teams_units(team_id);
+
+  CREATE TABLE unit_players (
+    unit_id INTEGER NOT NULL REFERENCES special_teams_units(id) ON DELETE CASCADE,
+    player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    sort_order INTEGER NOT NULL,
+    PRIMARY KEY (unit_id, player_id)
+  );
+  CREATE INDEX unit_players_player ON unit_players(player_id);
+
+  CREATE TABLE draft_classes (
+    id INTEGER PRIMARY KEY,
+    team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    label TEXT NOT NULL,
+    sort_order INTEGER NOT NULL
+  );
+  CREATE INDEX draft_classes_team ON draft_classes(team_id);
+
+  CREATE TABLE draft_picks (
+    id INTEGER PRIMARY KEY,
+    draft_class_id INTEGER NOT NULL REFERENCES draft_classes(id) ON DELETE CASCADE,
+    overall_pick INTEGER NOT NULL CHECK (overall_pick >= 1),
+    player_name TEXT NOT NULL,
+    UNIQUE (draft_class_id, overall_pick)
+  );
+  `,
+];
+
+export async function migrateDb(db: SQLiteDatabase): Promise<void> {
+  // foreign_keys has no effect inside a transaction, so set it before migrating.
+  await db.execAsync("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
+
+  const row = await db.getFirstAsync<{ user_version: number }>("PRAGMA user_version");
+  const current = row?.user_version ?? 0;
+
+  for (let version = current; version < MIGRATIONS.length; version++) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(MIGRATIONS[version]);
+      await db.execAsync(`PRAGMA user_version = ${version + 1}`);
+    });
+  }
+}

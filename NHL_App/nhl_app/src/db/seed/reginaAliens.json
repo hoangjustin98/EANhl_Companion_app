@@ -1,0 +1,755 @@
+{
+  "team": {
+    "id": "regina-aliens",
+    "name": "Regina Aliens",
+    "city": "Regina"
+  },
+  "rosters": [
+    {
+      "id": "nhl",
+      "league": "NHL",
+      "players": [
+        {
+          "id": "nhl-wong",
+          "name": "Wong",
+          "position": "LW",
+          "overall": 87,
+          "role": "forward",
+          "line": 1,
+          "slot": "LW"
+        },
+        {
+          "id": "nhl-hughes",
+          "name": "Hughes",
+          "position": "C",
+          "overall": 93,
+          "role": "forward",
+          "line": 1,
+          "slot": "C"
+        },
+        {
+          "id": "nhl-savoie",
+          "name": "Savoie",
+          "position": "RW",
+          "overall": 88,
+          "role": "forward",
+          "line": 1,
+          "slot": "RW"
+        },
+        {
+          "id": "nhl-musty",
+          "name": "Musty",
+          "position": "LW",
+          "overall": 87,
+          "role": "forward",
+          "line": 2,
+          "slot": "LW"
+        },
+        {
+          "id": "nhl-kolstov",
+          "name": "Kolstov",
+          "position": "C",
+          "overall": 86,
+          "role": "forward",
+          "line": 2,
+          "slot": "C"
+        },
+        {
+          "id": "nhl-terry",
+          "name": "Terry",
+          "position": "RW",
+          "overall": 86,
+          "role": "forward",
+          "line": 2,
+          "slot": "RW"
+        },
+        {
+          "id": "nhl-kuhl",
+          "name": "Kuhl",
+          "position": "LW",
+          "overall": 84,
+          "role": "forward",
+          "line": 3,
+          "slot": "LW"
+        },
+        {
+          "id": "nhl-pinto",
+          "name": "Pinto",
+          "position": "C",
+          "overall": 86,
+          "role": "forward",
+          "line": 3,
+          "slot": "C"
+        },
+        {
+          "id": "nhl-graf",
+          "name": "Graf",
+          "position": "RW",
+          "overall": 82,
+          "role": "forward",
+          "line": 3,
+          "slot": "RW"
+        },
+        {
+          "id": "nhl-rehkopf",
+          "name": "Rehkopf",
+          "position": "LW",
+          "overall": 80,
+          "role": "forward",
+          "line": 4,
+          "slot": "LW"
+        },
+        {
+          "id": "nhl-beck",
+          "name": "Beck",
+          "position": "C",
+          "overall": 81,
+          "role": "forward",
+          "line": 4,
+          "slot": "C"
+        },
+        {
+          "id": "nhl-greene",
+          "name": "Greene",
+          "position": "RW",
+          "overall": 80,
+          "role": "forward",
+          "line": 4,
+          "slot": "RW"
+        },
+        {
+          "id": "nhl-pinelli",
+          "name": "Pinelli",
+          "position": "C",
+          "overall": 79,
+          "role": "extra_forward",
+          "line": null,
+          "slot": null
+        },
+        {
+          "id": "nhl-harley",
+          "name": "Harley",
+          "position": "LD",
+          "overall": 91,
+          "role": "defense",
+          "line": 1,
+          "slot": "LD"
+        },
+        {
+          "id": "nhl-bouchard",
+          "name": "Bouchard",
+          "position": "RD",
+          "overall": 92,
+          "role": "defense",
+          "line": 1,
+          "slot": "RD"
+        },
+        {
+          "id": "nhl-peacock",
+          "name": "Peacock",
+          "position": "LD",
+          "overall": 80,
+          "role": "defense",
+          "line": 2,
+          "slot": "LD"
+        },
+        {
+          "id": "nhl-reid",
+          "name": "Reid",
+          "position": "RD",
+          "overall": 82,
+          "role": "defense",
+          "line": 2,
+          "slot": "RD"
+        },
+        {
+          "id": "nhl-wood",
+          "name": "Wood",
+          "position": "LD",
+          "overall": 81,
+          "role": "defense",
+          "line": 3,
+          "slot": "LD"
+        },
+        {
+          "id": "nhl-akey",
+          "name": "Akey",
+          "position": "RD",
+          "overall": 81,
+          "role": "defense",
+          "line": 3,
+          "slot": "RD"
+        },
+        {
+          "id": "nhl-mastro",
+          "name": "Mastro",
+          "position": "L/RD",
+          "overall": 78,
+          "role": "extra_defense",
+          "line": null,
+          "slot": null
+        },
+        {
+          "id": "nhl-wallstedt",
+          "name": "Wallstedt",
+          "position": "G",
+          "overall": 89,
+          "role": "starter",
+          "line": null,
+          "slot": null
+        },
+        {
+          "id": "nhl-martinez",
+          "name": "Martinez",
+          "position": "G",
+          "overall": 81,
+          "role": "backup",
+          "line": null,
+          "slot": null
+        }
+      ]
+    },
+    {
+      "id": "ahl",
+      "league": "AHL",
+      "players": [
+        {
+          "id": "ahl-lakovic",
+          "name": "Lakovic",
+          "position": "LW",
+          "overall": 78,
+          "role": "forward",
+          "line": 1,
+          "slot": "LW"
+        },
+        {
+          "id": "ahl-martin",
+          "name": "Martin",
+          "position": "C",
+          "overall": 80,
+          "role": "forward",
+          "line": 1,
+          "slot": "C"
+        },
+        {
+          "id": "ahl-street",
+          "name": "Street",
+          "position": "RW",
+          "overall": 77,
+          "role": "forward",
+          "line": 1,
+          "slot": "RW"
+        },
+        {
+          "id": "ahl-ruck",
+          "name": "Ruck",
+          "position": "LW",
+          "overall": 74,
+          "role": "forward",
+          "line": 2,
+          "slot": "LW"
+        },
+        {
+          "id": "ahl-fletcher",
+          "name": "Fletcher",
+          "position": "C",
+          "overall": 78,
+          "role": "forward",
+          "line": 2,
+          "slot": "C"
+        },
+        {
+          "id": "ahl-deharnais",
+          "name": "Deharnais",
+          "position": "RW",
+          "overall": 75,
+          "role": "forward",
+          "line": 2,
+          "slot": "RW"
+        },
+        {
+          "id": "ahl-slychuk",
+          "name": "Slychuk",
+          "position": "LW",
+          "overall": 69,
+          "role": "forward",
+          "line": 3,
+          "slot": "LW"
+        },
+        {
+          "id": "ahl-levac",
+          "name": "Levac",
+          "position": "C",
+          "overall": 73,
+          "role": "forward",
+          "line": 3,
+          "slot": "C"
+        },
+        {
+          "id": "ahl-kuuka",
+          "name": "Kuuka",
+          "position": "RW",
+          "overall": 74,
+          "role": "forward",
+          "line": 3,
+          "slot": "RW"
+        },
+        {
+          "id": "ahl-petterson",
+          "name": "Petterson",
+          "position": "LW",
+          "overall": 76,
+          "role": "forward",
+          "line": 4,
+          "slot": "LW"
+        },
+        {
+          "id": "ahl-climie",
+          "name": "Climie",
+          "position": "C",
+          "overall": 72,
+          "role": "forward",
+          "line": 4,
+          "slot": "C"
+        },
+        {
+          "id": "ahl-cote",
+          "name": "Cote",
+          "position": "RW",
+          "overall": 72,
+          "role": "forward",
+          "line": 4,
+          "slot": "RW"
+        },
+        {
+          "id": "ahl-kumpulainen",
+          "name": "Kumpulainen",
+          "position": "C",
+          "overall": 79,
+          "role": "extra_forward",
+          "line": null,
+          "slot": null
+        },
+        {
+          "id": "ahl-zonnon",
+          "name": "Zonnon",
+          "position": "LW",
+          "overall": 79,
+          "role": "extra_forward",
+          "line": null,
+          "slot": null
+        },
+        {
+          "id": "ahl-sahlin",
+          "name": "Sahlin",
+          "position": "LD",
+          "overall": 79,
+          "role": "defense",
+          "line": 1,
+          "slot": "LD"
+        },
+        {
+          "id": "ahl-benning",
+          "name": "Benning",
+          "position": "RD",
+          "overall": 78,
+          "role": "defense",
+          "line": 1,
+          "slot": "RD"
+        },
+        {
+          "id": "ahl-fischer",
+          "name": "Fischer",
+          "position": "LD",
+          "overall": 76,
+          "role": "defense",
+          "line": 2,
+          "slot": "LD"
+        },
+        {
+          "id": "ahl-patrick",
+          "name": "Patrick",
+          "position": "RD",
+          "overall": 73,
+          "role": "defense",
+          "line": 2,
+          "slot": "RD"
+        },
+        {
+          "id": "ahl-nielsen",
+          "name": "Nielsen",
+          "position": "LD",
+          "overall": 73,
+          "role": "defense",
+          "line": 3,
+          "slot": "LD"
+        },
+        {
+          "id": "ahl-annborn",
+          "name": "Annborn",
+          "position": "RD",
+          "overall": 74,
+          "role": "defense",
+          "line": 3,
+          "slot": "RD"
+        },
+        {
+          "id": "ahl-sebrango",
+          "name": "Sebrango",
+          "position": "L/RD",
+          "overall": 78,
+          "role": "extra_defense",
+          "line": null,
+          "slot": null
+        },
+        {
+          "id": "ahl-seeley",
+          "name": "Seeley",
+          "position": "L/RD",
+          "overall": 77,
+          "role": "extra_defense",
+          "line": null,
+          "slot": null
+        },
+        {
+          "id": "ahl-casey",
+          "name": "Casey",
+          "position": "G",
+          "overall": 73,
+          "role": "starter",
+          "line": null,
+          "slot": null
+        },
+        {
+          "id": "ahl-jonsson",
+          "name": "Jonsson",
+          "position": "G",
+          "overall": 76,
+          "role": "backup",
+          "line": null,
+          "slot": null
+        },
+        {
+          "id": "ahl-thelin",
+          "name": "Thelin",
+          "position": "G",
+          "overall": 77,
+          "role": "backup",
+          "line": null,
+          "slot": null
+        }
+      ]
+    }
+  ],
+  "specialTeams": {
+    "powerPlay": [
+      {
+        "name": "PP1",
+        "type": "5on4",
+        "playerIds": [
+          "nhl-savoie",
+          "nhl-hughes",
+          "nhl-kolstov",
+          "nhl-bouchard",
+          "nhl-musty"
+        ]
+      },
+      {
+        "name": "PP2",
+        "type": "5on4",
+        "playerIds": [
+          "nhl-terry",
+          "nhl-pinto",
+          "nhl-wong",
+          "nhl-harley",
+          "nhl-reid"
+        ]
+      },
+      {
+        "name": "4M PP1",
+        "type": "4on3",
+        "playerIds": [
+          "nhl-savoie",
+          "nhl-hughes",
+          "nhl-musty",
+          "nhl-bouchard"
+        ]
+      },
+      {
+        "name": "4M PP2",
+        "type": "4on3",
+        "playerIds": [
+          "nhl-terry",
+          "nhl-pinto",
+          "nhl-kolstov",
+          "nhl-harley"
+        ]
+      }
+    ],
+    "penaltyKill": [
+      {
+        "name": "PK1",
+        "type": "4on5",
+        "playerIds": [
+          "nhl-savoie",
+          "nhl-musty",
+          "nhl-reid",
+          "nhl-harley"
+        ]
+      },
+      {
+        "name": "PK2",
+        "type": "4on5",
+        "playerIds": [
+          "nhl-beck",
+          "nhl-rehkopf",
+          "nhl-bouchard",
+          "nhl-wood"
+        ]
+      },
+      {
+        "name": "PK3",
+        "type": "4on5",
+        "playerIds": [
+          "nhl-kolstov",
+          "nhl-graf",
+          "nhl-akey",
+          "nhl-peacock"
+        ]
+      },
+      {
+        "name": "3M PK1",
+        "type": "3on5",
+        "playerIds": [
+          "nhl-beck",
+          "nhl-bouchard",
+          "nhl-harley"
+        ]
+      },
+      {
+        "name": "3M PK2",
+        "type": "3on5",
+        "playerIds": [
+          "nhl-rehkopf",
+          "nhl-reid",
+          "nhl-peacock"
+        ]
+      },
+      {
+        "name": "3M PK3",
+        "type": "3on5",
+        "playerIds": [
+          "nhl-pinto",
+          "nhl-akey",
+          "nhl-wood"
+        ]
+      }
+    ]
+  },
+  "scouting": {
+    "regions": [
+      {
+        "region": "CHL",
+        "leagues": [
+          {
+            "league": "WHL",
+            "scouts": 3
+          },
+          {
+            "league": "OHL",
+            "scouts": 3
+          },
+          {
+            "league": "QMJHL",
+            "scouts": 2
+          }
+        ]
+      },
+      {
+        "region": "Nordic",
+        "leagues": [
+          {
+            "league": "SHL",
+            "scouts": 1
+          },
+          {
+            "league": "Liiga",
+            "scouts": 2
+          },
+          {
+            "league": "Allsvenskan",
+            "scouts": 0
+          }
+        ]
+      },
+      {
+        "region": "USA",
+        "leagues": [
+          {
+            "league": "West",
+            "scouts": 1
+          },
+          {
+            "league": "Central",
+            "scouts": 2
+          },
+          {
+            "league": "East",
+            "scouts": 1
+          }
+        ]
+      },
+      {
+        "region": "Europe",
+        "leagues": [
+          {
+            "league": "DEL",
+            "scouts": 1
+          },
+          {
+            "league": "NLA",
+            "scouts": 1
+          },
+          {
+            "league": "Extraliga",
+            "scouts": 1
+          },
+          {
+            "league": "ICE",
+            "scouts": 0
+          }
+        ]
+      },
+      {
+        "region": "Russia",
+        "leagues": [
+          {
+            "league": "Russia",
+            "scouts": 2
+          }
+        ]
+      },
+      {
+        "region": "Rest of the World",
+        "leagues": []
+      }
+    ],
+    "schedule": [
+      {
+        "date": "09-13",
+        "label": "Scouting update"
+      },
+      {
+        "date": "10-01",
+        "label": "Scouting update"
+      },
+      {
+        "date": "11-10",
+        "label": "Scouting update"
+      },
+      {
+        "date": "01-23",
+        "label": "Scouting update"
+      },
+      {
+        "date": "05-31",
+        "label": "Check rescout"
+      },
+      {
+        "date": "06-20",
+        "label": "Last day",
+        "isFinal": true
+      }
+    ]
+  },
+  "draftPicks": [
+    {
+      "id": "draft-1",
+      "label": "Draft Class 1",
+      "picks": [
+        {
+          "pick": 33,
+          "player": "Petit"
+        },
+        {
+          "pick": 47,
+          "player": "Rhodin"
+        },
+        {
+          "pick": 58,
+          "player": "Barker"
+        },
+        {
+          "pick": 70,
+          "player": "Pastrnak"
+        },
+        {
+          "pick": 81,
+          "player": "Capadouca"
+        },
+        {
+          "pick": 90,
+          "player": "Carpentier"
+        },
+        {
+          "pick": 99,
+          "player": "Rhodin"
+        },
+        {
+          "pick": 113,
+          "player": "Lacerte"
+        },
+        {
+          "pick": 121,
+          "player": "Drake"
+        }
+      ]
+    },
+    {
+      "id": "draft-2",
+      "label": "Draft Class 2",
+      "picks": [
+        {
+          "pick": 28,
+          "player": "Glennie"
+        },
+        {
+          "pick": 31,
+          "player": "Grebeshkov"
+        },
+        {
+          "pick": 35,
+          "player": "Threlfall"
+        },
+        {
+          "pick": 50,
+          "player": "Bayda"
+        },
+        {
+          "pick": 55,
+          "player": "Solis"
+        },
+        {
+          "pick": 61,
+          "player": "Seara"
+        },
+        {
+          "pick": 69,
+          "player": "Wirtanen"
+        },
+        {
+          "pick": 88,
+          "player": "Zimmerman"
+        },
+        {
+          "pick": 94,
+          "player": "Vetterl"
+        },
+        {
+          "pick": 149,
+          "player": "Pettinger"
+        }
+      ]
+    }
+  ]
+}
