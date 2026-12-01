@@ -4,27 +4,29 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A companion app for EA NHL franchise mode (see README.md). It has two features:
+A phone app companion for EA NHL franchise mode (see README.md). A save is a **franchise**; each franchise has an **NHL team** and an **AHL team** (the `roster` column), and its own draft. "Team" in code means the NHL or AHL side, never the franchise. It has two features:
 - **Lineups:** the user enters their roster by hand for an NHL team and an AHL team. The default is 13 F / 7 D / 2 G, and any section can hold more players. Players can be viewed by line (4 forward lines of LW-C-RW plus a 13th F; 3 D pairs of LD-RD plus a 7th D; goalies as Starter and Backup) or by role (3 PP units of 5, 3 PK units of 4, each with positions).
 - **Draft pick math:** convert an overall pick number into its round and its pick within that round, and back. Every round has 32 picks, or 33 if the user created a custom team, so the math depends on that setting. E.g. #87 overall is round 3, pick 23 in a 32-team league, or round 3, pick 21 in a 33-team league.
 
-Status: early scaffolding. `nhl_backend/` and `nhl_frontend/` don't have code yet.
+Status: navigation skeleton only. The start screen lists franchises; opening one shows Lineups (NHL/AHL switch, player count) and Drafts tabs, both placeholders. Route files, screens and tab titles share one name per concept (`lineups.tsx` → Lineups, `drafts.tsx` → Drafts). No create or edit screens yet, so data comes from the dev seed. There is no server or accounts; all user data stays on the device.
 
 ## Stack and layout
 
-- `nhl_backend/`: Django + Django REST Framework (ViewSets, serializers, routers).
-- `nhl_frontend/`: React app styled with Tailwind + DaisyUI, with server state in TanStack Query and MSW for test mocking.
-- Frontend data flow: `src/api` (the only place network calls happen, always through `apiClient` for auth) → `src/hooks` (TanStack Query) → pages. Components stay presentational.
+- `nhl_app/`: Expo (SDK 58) + React Native + TypeScript, routed with Expo Router, styled with NativeWind 4 (Tailwind 3).
+- Screens live in `nhl_app/src/app/`; other code goes elsewhere under `nhl_app/src/` (`@/` maps to `src/`).
+- Data flow: `src/db` (expo-sqlite, raw SQL, the only code that touches the database) → `src/hooks` (TanStack Query) → screens. `src/db/franchises.ts` → `src/hooks/useFranchises.ts` → `src/app/index.tsx` is the reference example. Query keys live in `src/hooks/queryKeys.ts`; `src/components/StatusView.tsx` renders loading/error/empty states.
+- Schema changes go in a new entry appended to `MIGRATIONS` in `src/db/migrations.ts`; never edit a shipped entry. In dev, an empty database is seeded from `src/db/seed/reginaAliens.json`.
+- `nhl_app/AGENTS.md` has Expo's own agent guidance: check the versioned SDK docs rather than memory, and install packages with `npx expo install`. Follow it.
 
-Detailed conventions are in `.claude/rules/` (backend.md, frontend.md, testing.md, workflow.md). These are path-scoped and load automatically, so they aren't repeated here.
+Detailed conventions are in `.claude/rules/` (frontend.md, testing.md, workflow.md). These are path-scoped and load automatically, so they aren't repeated here.
 
 ## Commands
 
-Backend (run from `nhl_backend/`):
-- Tests with coverage: `coverage run manage.py test` then `coverage report` (`coverage html` writes `htmlcov/index.html`)
-- Single test: `python manage.py test <app>.tests.<TestClass>.<test_method>`
+Run from `nhl_app/`:
+- Dev server: `npx expo start` (or `npm run android` / `npm run ios` / `npm run web`)
+- Typecheck: `npx tsc --noEmit` (needs `expo-env.d.ts`, which `npx expo start` generates on first run)
+- Lint: `npm run lint`
+- Add a package: `npx expo install <package>`
+- Tests: TBD, no test runner yet
 
-Frontend (run from `nhl_frontend/`):
-- Tests, single run: `npm run test:run`
-
-Skills: `/run-tests` runs both suites and summarizes the results. `/review-feature` reviews the branch against the plan and rules. Both are user-invoked only.
+Skills: `/run-tests` (placeholder until tests exist) and `/review-feature` reviews the branch against the plan and rules. Both are user-invoked only.

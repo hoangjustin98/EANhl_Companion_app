@@ -1,0 +1,64 @@
+export type Roster = "NHL" | "AHL";
+export type LeagueSize = 32 | 33;
+export type Position = "LW" | "C" | "RW" | "LD" | "RD" | "L/RD" | "G";
+export type PlayerRole =
+  | "forward"
+  | "extra_forward"
+  | "defense"
+  | "extra_defense"
+  | "starter"
+  | "backup";
+export type LineupSlot = "LW" | "C" | "RW" | "LD" | "RD";
+export type UnitKind = "PP" | "PK";
+export type UnitStrength = "5on4" | "4on3" | "4on5" | "3on5";
+
+export type Franchise = {
+  id: number;
+  name: string;
+  city: string | null;
+  leagueSize: LeagueSize;
+  createdAt: string;
+};
+
+export type RosterCounts = Record<Roster, number>;
+
+export type Player = {
+  id: number;
+  franchiseId: number;
+  roster: Roster;
+  name: string;
+  position: Position;
+  overall: number;
+  role: PlayerRole;
+  line: number | null;
+  slot: LineupSlot | null;
+};
+
+export type SpecialTeamsUnit = {
+  id: number;
+  franchiseId: number;
+  kind: UnitKind;
+  strength: UnitStrength;
+  name: string;
+  sortOrder: number;
+};
+
+export type UnitPlayer = {
+  unitId: number;
+  playerId: number;
+  sortOrder: number;
+};
+
+export type DraftClass = {
+  id: number;
+  franchiseId: number;
+  label: string;
+  sortOrder: number;
+};
+
+export type DraftPick = {
+  id: number;
+  draftClassId: number;
+  overallPick: number;
+  playerName: string;
+};

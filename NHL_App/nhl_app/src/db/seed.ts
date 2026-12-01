@@ -1,0 +1,103 @@
+import type { SQLiteDatabase } from "expo-sqlite";
+
+import sample from "./seed/reginaAliens.json";
+import type { LineupSlot, PlayerRole, Position, Roster, UnitKind, UnitStrength } from "./types";
+
+type SampleUnit = { name: string; type: UnitStrength; playerIds: string[] };
+
+type SampleFranchiseFile = {
+  team: { name: string; city: string };
+  rosters: {
+    league: Roster;
+    players: {
+      id: string;
+      name: string;
+      position: Position;
+      overall: number;
+      role: PlayerRole;
+      line: number | null;
+      slot: LineupSlot | null;
+    }[];
+  }[];
+  specialTeams: { powerPlay: SampleUnit[]; penaltyKill: SampleUnit[] };
+  draftPicks: { label: string; picks: { pick: number; player: string }[] }[];
+};
+
+export async function seedSampleFranchise(db: SQLiteDatabase): Promise<void> {
+  const data = sample as SampleFranchiseFile;
+
+  await db.withTransactionAsync(async () => {
+    const franchise = await db.runAsync(
+      "INSERT INTO franchises (name, city, league_size) VALUES (?, ?, 32)",
+      data.team.name,
+      data.team.city,
+    );
+    const franchiseId = franchise.lastInsertRowId;
+
+    // The sample file links unit players by its own string ids.
+    const playerIds = new Map<string, number>();
+    for (const roster of data.rosters) {
+      for (const p of roster.players) {
+        const result = await db.runAsync(
+          `INSERT INTO players (franchise_id, roster, name, position, overall, role, line, slot)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          franchiseId,
+          roster.league,
+          p.name,
+          p.position,
+          p.overall,
+          p.role,
+          p.line,
+          p.slot,
+        );
+        playerIds.set(p.id, result.lastInsertRowId);
+      }
+    }
+
+    const unitGroups: [UnitKind, SampleUnit[]][] = [
+      ["PP", data.specialTeams.powerPlay],
+      ["PK", data.specialTeams.penaltyKill],
+    ];
+    for (const [kind, units] of unitGroups) {
+      for (const [unitIndex, unit] of units.entries()) {
+        const result = await db.runAsync(
+          "INSERT INTO special_teams_units (franchise_id, kind, strength, name, sort_order) VALUES (?, ?, ?, ?, ?)",
+          franchiseId,
+          kind,
+          unit.type,
+          unit.name,
+          unitIndex,
+        );
+        for (const [playerIndex, sampleId] of unit.playerIds.entries()) {
+          const playerId = playerIds.get(sampleId);
+          if (playerId === undefined) {
+            throw new Error(`Sample unit ${unit.name} references unknown player ${sampleId}`);
+          }
+          await db.runAsync(
+            "INSERT INTO unit_players (unit_id, player_id, sort_order) VALUES (?, ?, ?)",
+            result.lastInsertRowId,
+            playerId,
+            playerIndex,
+          );
+        }
+      }
+    }
+
+    for (const [classIndex, draftClass] of data.draftPicks.entries()) {
+      const result = await db.runAsync(
+        "INSERT INTO draft_classes (franchise_id, label, sort_order) VALUES (?, ?, ?)",
+        franchiseId,
+        draftClass.label,
+        classIndex,
+      );
+      for (const pick of draftClass.picks) {
+        await db.runAsync(
+          "INSERT INTO draft_picks (draft_class_id, overall_pick, player_name) VALUES (?, ?, ?)",
+          result.lastInsertRowId,
+          pick.pick,
+          pick.player,
+        );
+      }
+    }
+  });
+}

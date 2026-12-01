@@ -1,14 +1,13 @@
 ---
 name: run-tests
-description: Runs the backend and frontend tests, with backend coverage, reports a short summary
+description: Runs the app's tests and reports a short summary
 disable-model-invocation: true
 ---
 
-In 'nhl_backend' run 'coverage run manage.py test', 'coverage report', and 'coverage html'
-In 'nhl_frontend' run 'npm run test:run'
+No test runner is set up yet (TBD). Until one is, say so and stop.
 
-Report the pass and fail counts for each test suite, and the backend coverage percentage. For any failure, give the test name and error only. List the changed backend files with the lowest coverage.
+Once it exists: in 'nhl_app', run the test command from CLAUDE.md.
 
-Finish by suggesting we open 'backend/htmlcov/index.html' in a browser, giving the path.
+Report the pass and fail counts. For any failure, give the test name and error only.
 
 Don't change any source files.
