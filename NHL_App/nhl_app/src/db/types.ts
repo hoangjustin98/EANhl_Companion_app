@@ -11,7 +11,7 @@ export type PlayerRole =
   | "extra_goalie";
 export type LineupSlot = "LW" | "C" | "RW" | "LD" | "RD";
 export type UnitKind = "PP" | "PK";
-export type UnitStrength = "5on4" | "4on3" | "4on5" | "3on5";
+export type UnitStrength = "5on4" | "4on4" | "4on5" | "3on5";
 
 export type Franchise = {
   id: number;
@@ -43,7 +43,8 @@ export type SpecialTeamsUnit = {
   sortOrder: number;
 };
 
-export type UnitWithPlayers = SpecialTeamsUnit & { players: Player[] };
+export type UnitPlayerSpot = Player & { spot: number };
+export type UnitWithPlayers = SpecialTeamsUnit & { players: UnitPlayerSpot[] };
 
 export type UnitPlayer = {
   unitId: number;

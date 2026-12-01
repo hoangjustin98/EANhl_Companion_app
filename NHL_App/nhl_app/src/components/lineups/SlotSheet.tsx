@@ -6,17 +6,16 @@ import type { Player } from "@/db/types";
 const SHEET_CONTENT = { gap: 10, padding: 16 } as const;
 
 export type SheetCandidate = { player: Player; where: string };
+export type SheetActionItem = { label: string; onPress: () => void; destructive?: boolean };
 
 type SlotSheetProps = {
   visible: boolean;
   title: string;
   occupant: Player | null;
+  actions: SheetActionItem[];
   candidates: SheetCandidate[];
   emptyCandidatesMessage: string;
   onPick: (player: Player) => void;
-  onEdit?: () => void;
-  onMoveToExtras?: () => void;
-  onRelease?: () => void;
   onClose: () => void;
 };
 
@@ -24,12 +23,10 @@ export function SlotSheet({
   visible,
   title,
   occupant,
+  actions,
   candidates,
   emptyCandidatesMessage,
   onPick,
-  onEdit,
-  onMoveToExtras,
-  onRelease,
   onClose,
 }: SlotSheetProps) {
   return (
@@ -58,15 +55,9 @@ export function SlotSheet({
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={SHEET_CONTENT}>
-          {occupant && onEdit ? (
-            <SheetAction label="Edit details" onPress={onEdit} />
-          ) : null}
-          {occupant && onMoveToExtras ? (
-            <SheetAction label="Move to extras" onPress={onMoveToExtras} />
-          ) : null}
-          {occupant && onRelease ? (
-            <SheetAction label="Release" destructive onPress={onRelease} />
-          ) : null}
+          {actions.map((action) => (
+            <SheetAction key={action.label} {...action} />
+          ))}
 
           <Text className="mt-3 text-xs font-bold uppercase tracking-wide text-gray-500">
             {occupant ? "Swap with" : "Choose a player"}

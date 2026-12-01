@@ -3,7 +3,7 @@ import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 
 import { LineCard, type LineCardSlot } from "@/components/lineups/LineCard";
 import { PlayerForm } from "@/components/lineups/PlayerForm";
-import { SlotSheet, type SheetCandidate } from "@/components/lineups/SlotSheet";
+import { SlotSheet, type SheetActionItem, type SheetCandidate } from "@/components/lineups/SlotSheet";
 import { UnitCard } from "@/components/lineups/UnitCard";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { StatusView } from "@/components/StatusView";
@@ -18,8 +18,10 @@ import {
 } from "@/hooks/usePlayerMutations";
 import { useRoster } from "@/hooks/useRoster";
 import { useSpecialTeams } from "@/hooks/useSpecialTeams";
+import { useClearUnitSpot, useCreateDefaultUnits, useSetUnitSpot } from "@/hooks/useSpecialTeamsMutations";
 import { buildLineup, fitsSlot } from "@/lib/lineup";
 import { isDressed, roleGroup, targetOf, type MoveTarget, type PositionGroup } from "@/lib/lineupMoves";
+import { unitSpots } from "@/lib/specialTeams";
 
 type LineupView = "lines" | "specialTeams";
 
@@ -39,11 +41,17 @@ const GROUP_NAMES: Record<PositionGroup, string> = { F: "forwards", D: "defensem
 const LINES_CONTENT = { gap: 20, padding: 16, paddingTop: 8 } as const;
 const SPECIAL_TEAMS_CONTENT = { gap: 12, padding: 16, paddingTop: 8 } as const;
 const EDIT_CONTROLS = { alignItems: "center", gap: 12 } as const;
+const SETUP_BUTTON = { alignItems: "center", paddingBottom: 48 } as const;
 
 const NEW_PLAYER: PlayerInput = { name: "", position: "C", overall: 0 };
 
-/** What was tapped: a slot or the starter spot (`target`), or a player on the bench (`target` null). */
-type SheetState = { title: string; group: PositionGroup; occupant: Player | null; target: MoveTarget | null };
+/**
+ * What was tapped. In the lineup: a slot, starter or backup (`target`), or a player on the
+ * bench (`target` null). In special teams: one spot of a unit.
+ */
+type LineupSheet = { kind: "lineup"; title: string; group: PositionGroup; occupant: Player | null; target: MoveTarget | null };
+type UnitSheet = { kind: "unit"; title: string; unit: UnitWithPlayers; spot: number; occupant: Player | null };
+type SheetState = LineupSheet | UnitSheet;
 type FormState = { mode: "add" } | { mode: "edit"; player: Player };
 
 export default function LineupsScreen() {
@@ -71,6 +79,9 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
   const updatePlayer = useUpdatePlayer(franchiseId);
   const releasePlayer = useReleasePlayer(franchiseId);
   const movePlayer = useMovePlayer(franchiseId);
+  const setUnitSpot = useSetUnitSpot(franchiseId);
+  const clearUnitSpot = useClearUnitSpot(franchiseId);
+  const createDefaultUnits = useCreateDefaultUnits(franchiseId);
 
   const query = view === "lines" ? players : units;
   const teamPlayers = players.data ?? [];
@@ -87,7 +98,9 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
   const pick = (candidate: Player) => {
     if (!sheet) return;
     setSheet(null);
-    if (sheet.target) {
+    if (sheet.kind === "unit") {
+      setUnitSpot.mutate({ unit: sheet.unit, spot: sheet.spot, playerId: candidate.id }, { onError: showSaveError });
+    } else if (sheet.target) {
       move(candidate.id, sheet.target);
     } else if (sheet.occupant) {
       move(sheet.occupant.id, targetOf(candidate));
@@ -116,37 +129,65 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
     }
   };
 
-  const sheetCandidates: SheetCandidate[] = sheet
-    ? teamPlayers
-        .filter((p) => roleGroup(p.role) === sheet.group && p.id !== sheet.occupant?.id)
-        // From the bench, only swapping with someone in the lineup changes anything.
-        .filter((p) => sheet.target !== null || isDressed(p))
-        .map((p) => ({ player: p, where: whereLabel(p) }))
-    : [];
-  const sheetOccupantDressed = sheet?.occupant ? isDressed(sheet.occupant) : false;
+  const sheetCandidates = sheet ? candidatesFor(sheet, teamPlayers) : [];
+
+  const sheetActions = (): SheetActionItem[] => {
+    const occupant = sheet?.occupant;
+    if (!sheet || !occupant) return [];
+    if (sheet.kind === "unit") {
+      return [
+        {
+          label: "Remove from unit",
+          destructive: true,
+          onPress: () => {
+            setSheet(null);
+            clearUnitSpot.mutate({ unitId: sheet.unit.id, spot: sheet.spot }, { onError: showSaveError });
+          },
+        },
+      ];
+    }
+    const actions: SheetActionItem[] = [
+      {
+        label: "Edit details",
+        onPress: () => {
+          setForm({ mode: "edit", player: occupant });
+          setSheet(null);
+        },
+      },
+    ];
+    if (isDressed(occupant)) {
+      actions.push({
+        label: "Move to extras",
+        onPress: () => {
+          setSheet(null);
+          move(occupant.id, { kind: "extras" });
+        },
+      });
+    }
+    actions.push({ label: "Release", destructive: true, onPress: () => confirmRelease(occupant) });
+    return actions;
+  };
 
   return (
     <View className="flex-1 bg-gray-50">
       <View className="gap-2 p-4 pb-2">
         <SegmentedControl options={ROSTER_OPTIONS} value={roster} onChange={setRoster} />
         <SegmentedControl options={VIEW_OPTIONS} value={view} onChange={changeView} />
-        {view === "lines" ? (
-          <View style={EDIT_CONTROLS}>
-            <Pressable
-              onPress={() => setEditing(!editing)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: editing }}
-              className={`min-h-11 items-center justify-center rounded-lg border border-blue-600 px-8 ${
-                editing ? "bg-blue-600" : "bg-white active:bg-blue-50"
-              }`}
-            >
-              <Text className={`font-semibold ${editing ? "text-white" : "text-blue-600"}`}>
-                {editing ? "Done" : "Edit"}
-              </Text>
-            </Pressable>
-            {editing ? <AddPlayerButton onPress={() => setForm({ mode: "add" })} /> : null}
-          </View>
-        ) : null}
+        <View style={EDIT_CONTROLS}>
+          <Pressable
+            onPress={() => setEditing(!editing)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: editing }}
+            className={`min-h-12 items-center justify-center rounded-lg border border-blue-600 px-10 ${
+              editing ? "bg-blue-600" : "bg-white active:bg-blue-50"
+            }`}
+          >
+            <Text className={`text-lg font-semibold ${editing ? "text-white" : "text-blue-600"}`}>
+              {editing ? "Done" : "Edit"}
+            </Text>
+          </Pressable>
+          {editing && view === "lines" ? <AddPlayerButton onPress={() => setForm({ mode: "add" })} /> : null}
+        </View>
       </View>
 
       {query.isPending ? (
@@ -160,33 +201,33 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
           <StatusView kind="empty" message={`No players on the ${roster} team yet`} />
         )
       ) : units.data && units.data.length > 0 ? (
-        <SpecialTeamsView units={units.data} />
+        <SpecialTeamsView units={units.data} editing={editing} onPressSpot={setSheet} />
       ) : (
-        <StatusView kind="empty" message={`No special teams set for the ${roster} team`} />
+        <View className="flex-1">
+          <StatusView kind="empty" message={`No special teams set for the ${roster} team`} />
+          <View style={SETUP_BUTTON}>
+            <Pressable
+              onPress={() => createDefaultUnits.mutate(roster, { onError: showSaveError })}
+              disabled={createDefaultUnits.isPending}
+              accessibilityRole="button"
+              className="min-h-11 items-center justify-center rounded-lg border border-blue-600 bg-white px-6 active:bg-blue-50"
+            >
+              <Text className="font-semibold text-blue-600">Set up special teams</Text>
+            </Pressable>
+          </View>
+        </View>
       )}
 
       <SlotSheet
         visible={sheet !== null}
         title={sheet?.title ?? ""}
         occupant={sheet?.occupant ?? null}
+        actions={sheetActions()}
         candidates={sheetCandidates}
-        emptyCandidatesMessage={`No other ${GROUP_NAMES[sheet?.group ?? "F"]} on this team`}
-        onPick={pick}
-        onEdit={() => {
-          if (!sheet?.occupant) return;
-          setForm({ mode: "edit", player: sheet.occupant });
-          setSheet(null);
-        }}
-        onMoveToExtras={
-          sheetOccupantDressed
-            ? () => {
-                if (!sheet?.occupant) return;
-                setSheet(null);
-                move(sheet.occupant.id, { kind: "extras" });
-              }
-            : undefined
+        emptyCandidatesMessage={
+          sheet?.kind === "unit" ? "No skaters on this team" : `No other ${GROUP_NAMES[sheet?.group ?? "F"]} on this team`
         }
-        onRelease={() => sheet?.occupant && confirmRelease(sheet.occupant)}
+        onPick={pick}
         onClose={() => setSheet(null)}
       />
 
@@ -204,6 +245,22 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
       />
     </View>
   );
+}
+
+function candidatesFor(sheet: SheetState, teamPlayers: Player[]): SheetCandidate[] {
+  if (sheet.kind === "unit") {
+    const inUnit = new Set(sheet.unit.players.map((p) => p.id));
+    return teamPlayers
+      .filter((p) => roleGroup(p.role) !== "G" && p.id !== sheet.occupant?.id)
+      // Lineup players first, then extras.
+      .sort((a, b) => Number(isDressed(b)) - Number(isDressed(a)))
+      .map((p) => ({ player: p, where: inUnit.has(p.id) ? "In this unit" : whereLabel(p) }));
+  }
+  return teamPlayers
+    .filter((p) => roleGroup(p.role) === sheet.group && p.id !== sheet.occupant?.id)
+    // From the bench, only swapping with someone in the lineup changes anything.
+    .filter((p) => sheet.target !== null || isDressed(p))
+    .map((p) => ({ player: p, where: whereLabel(p) }));
 }
 
 function whereLabel(player: Player): string {
@@ -234,6 +291,7 @@ function LinesView({ players, editing, onPressSpot }: LinesViewProps) {
 
   const slotSheet = (title: string, group: PositionGroup, line: number, s: LineupSlot, occupant: Player | null) =>
     onPressSpot({
+      kind: "lineup",
       title: `${title} ${s} · ${occupant?.name ?? "Empty"}`,
       group,
       occupant,
@@ -241,7 +299,13 @@ function LinesView({ players, editing, onPressSpot }: LinesViewProps) {
     });
 
   const benchSheet = (player: Player) =>
-    onPressSpot({ title: `${whereLabel(player)} · ${player.name}`, group: roleGroup(player.role), occupant: player, target: null });
+    onPressSpot({
+      kind: "lineup",
+      title: `${whereLabel(player)} · ${player.name}`,
+      group: roleGroup(player.role),
+      occupant: player,
+      target: null,
+    });
 
   return (
     <ScrollView contentContainerStyle={LINES_CONTENT}>
@@ -283,7 +347,13 @@ function LinesView({ players, editing, onPressSpot }: LinesViewProps) {
           editing
             ? (i) => {
                 const { label, player, target } = goalieSpots[i];
-                onPressSpot({ title: `${label} · ${player?.name ?? "Empty"}`, group: "G", occupant: player, target });
+                onPressSpot({
+                  kind: "lineup",
+                  title: `${label} · ${player?.name ?? "Empty"}`,
+                  group: "G",
+                  occupant: player,
+                  target,
+                });
               }
             : undefined
         }
@@ -318,19 +388,36 @@ function AddPlayerButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-function SpecialTeamsView({ units }: { units: UnitWithPlayers[] }) {
+type SpecialTeamsViewProps = {
+  units: UnitWithPlayers[];
+  editing: boolean;
+  onPressSpot: (sheet: SheetState) => void;
+};
+
+function SpecialTeamsView({ units, editing, onPressSpot }: SpecialTeamsViewProps) {
   const powerPlay = units.filter((u) => u.kind === "PP");
   const penaltyKill = units.filter((u) => u.kind === "PK");
+
+  const spotSheet = (unit: UnitWithPlayers) => (spot: number) => {
+    const occupant = unitSpots(unit)[spot];
+    onPressSpot({
+      kind: "unit",
+      title: `${unit.name} · Spot ${spot + 1} · ${occupant?.name ?? "Empty"}`,
+      unit,
+      spot,
+      occupant,
+    });
+  };
 
   return (
     <ScrollView contentContainerStyle={SPECIAL_TEAMS_CONTENT}>
       {powerPlay.length > 0 ? <SectionHeader title="Power play" /> : null}
       {powerPlay.map((unit) => (
-        <UnitCard key={unit.id} unit={unit} />
+        <UnitCard key={unit.id} unit={unit} onPressSpot={editing ? spotSheet(unit) : undefined} />
       ))}
       {penaltyKill.length > 0 ? <SectionHeader title="Penalty kill" /> : null}
       {penaltyKill.map((unit) => (
-        <UnitCard key={unit.id} unit={unit} />
+        <UnitCard key={unit.id} unit={unit} onPressSpot={editing ? spotSheet(unit) : undefined} />
       ))}
     </ScrollView>
   );

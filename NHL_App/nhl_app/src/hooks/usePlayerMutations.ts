@@ -1,16 +1,11 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useSQLiteContext } from "expo-sqlite";
 
 import { addPlayer, applyPlacements, releasePlayer, updatePlayer, type PlayerInput } from "@/db/players";
 import type { Player, Roster } from "@/db/types";
 import { planMove, type MoveTarget } from "@/lib/lineupMoves";
 
-import { queryKeys } from "./queryKeys";
-
-function useRefreshFranchise(franchiseId: number) {
-  const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: queryKeys.franchise(franchiseId) });
-}
+import { useRefreshFranchise } from "./useRefreshFranchise";
 
 export function useAddPlayer(franchiseId: number) {
   const db = useSQLiteContext();

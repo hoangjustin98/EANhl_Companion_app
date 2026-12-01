@@ -146,6 +146,33 @@ export const MIGRATIONS: string[] = [
   CREATE UNIQUE INDEX players_one_starter ON players(franchise_id, roster) WHERE role = 'starter';
   CREATE UNIQUE INDEX players_one_backup ON players(franchise_id, roster) WHERE role = 'backup';
   `,
+  // 4M power-play units are 4-on-4, not 4-on-3 (table rebuilt to change the CHECK),
+  // and a unit's sort_order is now its spot number, held by at most one player.
+  `
+  CREATE TABLE special_teams_units_new (
+    id INTEGER PRIMARY KEY,
+    franchise_id INTEGER NOT NULL REFERENCES franchises(id) ON DELETE CASCADE,
+    roster TEXT NOT NULL CHECK (roster IN ('NHL', 'AHL')),
+    kind TEXT NOT NULL CHECK (kind IN ('PP', 'PK')),
+    strength TEXT NOT NULL,
+    name TEXT NOT NULL,
+    sort_order INTEGER NOT NULL,
+    CHECK (
+      (kind = 'PP' AND strength IN ('5on4', '4on4'))
+      OR (kind = 'PK' AND strength IN ('4on5', '3on5'))
+    )
+  );
+
+  INSERT INTO special_teams_units_new (id, franchise_id, roster, kind, strength, name, sort_order)
+  SELECT id, franchise_id, roster, kind, CASE strength WHEN '4on3' THEN '4on4' ELSE strength END, name, sort_order
+  FROM special_teams_units;
+
+  DROP TABLE special_teams_units;
+  ALTER TABLE special_teams_units_new RENAME TO special_teams_units;
+
+  CREATE INDEX special_teams_units_franchise_roster ON special_teams_units(franchise_id, roster);
+  CREATE UNIQUE INDEX unit_players_spot ON unit_players(unit_id, sort_order);
+  `,
 ];
 
 export async function migrateDb(db: SQLiteDatabase): Promise<void> {

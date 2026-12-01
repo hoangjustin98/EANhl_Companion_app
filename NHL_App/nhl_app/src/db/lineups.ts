@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
-import type { Player, Roster, SpecialTeamsUnit, UnitWithPlayers } from "./types";
+import type { Player, Roster, SpecialTeamsUnit, UnitPlayerSpot, UnitWithPlayers } from "./types";
 
 const PLAYER_COLUMNS = `
   p.id,
@@ -50,8 +50,8 @@ export async function getSpecialTeams(
     roster,
   );
 
-  const unitPlayers = await db.getAllAsync<Player & { unitId: number }>(
-    `SELECT up.unit_id AS unitId, ${PLAYER_COLUMNS}
+  const unitPlayers = await db.getAllAsync<UnitPlayerSpot & { unitId: number }>(
+    `SELECT up.unit_id AS unitId, up.sort_order AS spot, ${PLAYER_COLUMNS}
      FROM unit_players up
      JOIN special_teams_units u ON u.id = up.unit_id
      JOIN players p ON p.id = up.player_id
@@ -61,7 +61,7 @@ export async function getSpecialTeams(
     roster,
   );
 
-  const playersByUnit = new Map<number, Player[]>();
+  const playersByUnit = new Map<number, UnitPlayerSpot[]>();
   for (const { unitId, ...player } of unitPlayers) {
     const list = playersByUnit.get(unitId) ?? [];
     list.push(player);

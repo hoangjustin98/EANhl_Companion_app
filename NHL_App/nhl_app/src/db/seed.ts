@@ -3,7 +3,8 @@ import type { SQLiteDatabase } from "expo-sqlite";
 import sample from "./seed/reginaAliens.json";
 import type { LineupSlot, PlayerRole, Position, Roster, UnitKind, UnitStrength } from "./types";
 
-type SampleUnit = { name: string; type: UnitStrength; playerIds: string[] };
+// The notes export calls 4M power plays "4on3"; the app stores them as 4on4.
+type SampleUnit = { name: string; type: UnitStrength | "4on3"; playerIds: string[] };
 
 type SampleFranchiseFile = {
   team: { name: string; city: string };
@@ -79,7 +80,7 @@ export async function seedSampleFranchise(db: SQLiteDatabase): Promise<void> {
           franchiseId,
           unitPlayers[0]?.roster ?? "NHL",
           kind,
-          unit.type,
+          unit.type === "4on3" ? "4on4" : unit.type,
           unit.name,
           unitIndex,
         );
