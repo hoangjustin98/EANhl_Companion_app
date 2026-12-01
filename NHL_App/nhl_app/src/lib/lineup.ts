@@ -9,13 +9,14 @@ export type Lineup = {
   extraForwards: Player[];
   extraDefense: Player[];
   starter: Player | null;
-  backups: Player[];
+  backup: Player | null;
+  extraGoalies: Player[];
 };
 
 const DEFAULT_FORWARD_LINES = 4;
 const DEFAULT_DEFENSE_PAIRS = 3;
 
-/** Groups one team's players into lines, pairs, extras and goalies. Missing slots are null. */
+/** Groups one team's players into lines, pairs, goalies and each group's extras. Missing slots are null. */
 export function buildLineup(players: Player[]): Lineup {
   const forwards = players.filter((p) => p.role === "forward");
   const defense = players.filter((p) => p.role === "defense");
@@ -41,7 +42,8 @@ export function buildLineup(players: Player[]): Lineup {
     extraForwards: players.filter((p) => p.role === "extra_forward"),
     extraDefense: players.filter((p) => p.role === "extra_defense"),
     starter: players.find((p) => p.role === "starter") ?? null,
-    backups: players.filter((p) => p.role === "backup"),
+    backup: players.find((p) => p.role === "backup") ?? null,
+    extraGoalies: players.filter((p) => p.role === "extra_goalie"),
   };
 }
 

@@ -37,7 +37,14 @@ export async function seedSampleFranchise(db: SQLiteDatabase): Promise<void> {
     // The sample file links unit players by its own string ids.
     const players = new Map<string, { id: number; roster: Roster }>();
     for (const roster of data.rosters) {
+      // The notes list every non-starting goalie as a backup; only the first one is dressed.
+      let hasBackup = false;
       for (const p of roster.players) {
+        let role = p.role;
+        if (role === "backup") {
+          role = hasBackup ? "extra_goalie" : "backup";
+          hasBackup = true;
+        }
         const result = await db.runAsync(
           `INSERT INTO players (franchise_id, roster, name, position, overall, role, line, slot)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -46,7 +53,7 @@ export async function seedSampleFranchise(db: SQLiteDatabase): Promise<void> {
           p.name,
           p.position,
           p.overall,
-          p.role,
+          role,
           p.line,
           p.slot,
         );

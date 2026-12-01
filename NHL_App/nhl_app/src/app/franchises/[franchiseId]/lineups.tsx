@@ -1,15 +1,25 @@
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 
 import { LineCard, type LineCardSlot } from "@/components/lineups/LineCard";
+import { PlayerForm } from "@/components/lineups/PlayerForm";
+import { SlotSheet, type SheetCandidate } from "@/components/lineups/SlotSheet";
 import { UnitCard } from "@/components/lineups/UnitCard";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { StatusView } from "@/components/StatusView";
-import type { Player, Roster, UnitWithPlayers } from "@/db/types";
+import type { PlayerInput } from "@/db/players";
+import type { LineupSlot, Player, Roster, UnitWithPlayers } from "@/db/types";
 import { useFranchiseIdParam } from "@/hooks/useFranchiseIdParam";
+import {
+  useAddPlayer,
+  useMovePlayer,
+  useReleasePlayer,
+  useUpdatePlayer,
+} from "@/hooks/usePlayerMutations";
 import { useRoster } from "@/hooks/useRoster";
 import { useSpecialTeams } from "@/hooks/useSpecialTeams";
 import { buildLineup, fitsSlot } from "@/lib/lineup";
+import { isDressed, roleGroup, targetOf, type MoveTarget, type PositionGroup } from "@/lib/lineupMoves";
 
 type LineupView = "lines" | "specialTeams";
 
@@ -23,6 +33,19 @@ const VIEW_OPTIONS = [
   { value: "specialTeams", label: "Special teams" },
 ] as const;
 
+const GROUP_NAMES: Record<PositionGroup, string> = { F: "forwards", D: "defensemen", G: "goalies" };
+
+// Plain styles: the contentContainerClassName spacing didn't show on the phone.
+const LINES_CONTENT = { gap: 20, padding: 16, paddingTop: 8 } as const;
+const SPECIAL_TEAMS_CONTENT = { gap: 12, padding: 16, paddingTop: 8 } as const;
+const EDIT_CONTROLS = { alignItems: "center", gap: 12 } as const;
+
+const NEW_PLAYER: PlayerInput = { name: "", position: "C", overall: 0 };
+
+/** What was tapped: a slot or the starter spot (`target`), or a player on the bench (`target` null). */
+type SheetState = { title: string; group: PositionGroup; occupant: Player | null; target: MoveTarget | null };
+type FormState = { mode: "add" } | { mode: "edit"; player: Player };
+
 export default function LineupsScreen() {
   const franchiseId = useFranchiseIdParam();
   if (franchiseId === null) {
@@ -31,26 +54,108 @@ export default function LineupsScreen() {
   return <Lineups franchiseId={franchiseId} />;
 }
 
+function showSaveError(error: Error) {
+  Alert.alert("Couldn't save the change.", error.message);
+}
+
 function Lineups({ franchiseId }: { franchiseId: number }) {
   const [roster, setRoster] = useState<Roster>("NHL");
   const [view, setView] = useState<LineupView>("lines");
+  const [editing, setEditing] = useState(false);
+  const [sheet, setSheet] = useState<SheetState | null>(null);
+  const [form, setForm] = useState<FormState | null>(null);
+
   const players = useRoster(franchiseId, roster);
   const units = useSpecialTeams(franchiseId, roster);
+  const addPlayer = useAddPlayer(franchiseId);
+  const updatePlayer = useUpdatePlayer(franchiseId);
+  const releasePlayer = useReleasePlayer(franchiseId);
+  const movePlayer = useMovePlayer(franchiseId);
+
   const query = view === "lines" ? players : units;
+  const teamPlayers = players.data ?? [];
+
+  const changeView = (next: LineupView) => {
+    setView(next);
+    setEditing(false);
+  };
+
+  const move = (playerId: number, target: MoveTarget) => {
+    movePlayer.mutate({ players: teamPlayers, playerId, target }, { onError: showSaveError });
+  };
+
+  const pick = (candidate: Player) => {
+    if (!sheet) return;
+    setSheet(null);
+    if (sheet.target) {
+      move(candidate.id, sheet.target);
+    } else if (sheet.occupant) {
+      move(sheet.occupant.id, targetOf(candidate));
+    }
+  };
+
+  const confirmRelease = (player: Player) => {
+    setSheet(null);
+    Alert.alert(`Release ${player.name}?`, "They'll be removed from the lineup and any special-teams units.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Release",
+        style: "destructive",
+        onPress: () => releasePlayer.mutate(player.id, { onError: showSaveError }),
+      },
+    ]);
+  };
+
+  const submitForm = (input: PlayerInput) => {
+    if (!form) return;
+    const close = () => setForm(null);
+    if (form.mode === "add") {
+      addPlayer.mutate({ roster, input }, { onSuccess: close, onError: showSaveError });
+    } else {
+      updatePlayer.mutate({ player: form.player, input }, { onSuccess: close, onError: showSaveError });
+    }
+  };
+
+  const sheetCandidates: SheetCandidate[] = sheet
+    ? teamPlayers
+        .filter((p) => roleGroup(p.role) === sheet.group && p.id !== sheet.occupant?.id)
+        // From the bench, only swapping with someone in the lineup changes anything.
+        .filter((p) => sheet.target !== null || isDressed(p))
+        .map((p) => ({ player: p, where: whereLabel(p) }))
+    : [];
+  const sheetOccupantDressed = sheet?.occupant ? isDressed(sheet.occupant) : false;
 
   return (
     <View className="flex-1 bg-gray-50">
       <View className="gap-2 p-4 pb-2">
         <SegmentedControl options={ROSTER_OPTIONS} value={roster} onChange={setRoster} />
-        <SegmentedControl options={VIEW_OPTIONS} value={view} onChange={setView} />
+        <SegmentedControl options={VIEW_OPTIONS} value={view} onChange={changeView} />
+        {view === "lines" ? (
+          <View style={EDIT_CONTROLS}>
+            <Pressable
+              onPress={() => setEditing(!editing)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: editing }}
+              className={`min-h-11 items-center justify-center rounded-lg border border-blue-600 px-8 ${
+                editing ? "bg-blue-600" : "bg-white active:bg-blue-50"
+              }`}
+            >
+              <Text className={`font-semibold ${editing ? "text-white" : "text-blue-600"}`}>
+                {editing ? "Done" : "Edit"}
+              </Text>
+            </Pressable>
+            {editing ? <AddPlayerButton onPress={() => setForm({ mode: "add" })} /> : null}
+          </View>
+        ) : null}
       </View>
+
       {query.isPending ? (
         <StatusView kind="loading" />
       ) : query.error ? (
         <StatusView kind="error" message="Couldn't load this lineup." detail={query.error.message} />
       ) : view === "lines" ? (
-        players.data && players.data.length > 0 ? (
-          <LinesView players={players.data} />
+        teamPlayers.length > 0 ? (
+          <LinesView players={teamPlayers} editing={editing} onPressSpot={setSheet} />
         ) : (
           <StatusView kind="empty" message={`No players on the ${roster} team yet`} />
         )
@@ -59,46 +164,157 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
       ) : (
         <StatusView kind="empty" message={`No special teams set for the ${roster} team`} />
       )}
+
+      <SlotSheet
+        visible={sheet !== null}
+        title={sheet?.title ?? ""}
+        occupant={sheet?.occupant ?? null}
+        candidates={sheetCandidates}
+        emptyCandidatesMessage={`No other ${GROUP_NAMES[sheet?.group ?? "F"]} on this team`}
+        onPick={pick}
+        onEdit={() => {
+          if (!sheet?.occupant) return;
+          setForm({ mode: "edit", player: sheet.occupant });
+          setSheet(null);
+        }}
+        onMoveToExtras={
+          sheetOccupantDressed
+            ? () => {
+                if (!sheet?.occupant) return;
+                setSheet(null);
+                move(sheet.occupant.id, { kind: "extras" });
+              }
+            : undefined
+        }
+        onRelease={() => sheet?.occupant && confirmRelease(sheet.occupant)}
+        onClose={() => setSheet(null)}
+      />
+
+      <PlayerForm
+        visible={form !== null}
+        title={form?.mode === "edit" ? "Edit player" : `Add player to ${roster}`}
+        initial={
+          form?.mode === "edit"
+            ? { name: form.player.name, position: form.player.position, overall: form.player.overall }
+            : NEW_PLAYER
+        }
+        saving={addPlayer.isPending || updatePlayer.isPending}
+        onSubmit={submitForm}
+        onCancel={() => setForm(null)}
+      />
     </View>
   );
+}
+
+function whereLabel(player: Player): string {
+  if (player.line !== null && player.slot !== null) {
+    return `${player.role === "defense" ? "Pair" : "Line"} ${player.line} ${player.slot}`;
+  }
+  if (player.role === "starter") return "Starter";
+  if (player.role === "backup") return "Backup";
+  return "Extra";
 }
 
 function slot(label: string, player: Player | null): LineCardSlot {
   return { label, player, showPosition: player !== null && !fitsSlot(player, label) };
 }
 
-function LinesView({ players }: { players: Player[] }) {
+type LinesViewProps = {
+  players: Player[];
+  editing: boolean;
+  onPressSpot: (sheet: SheetState) => void;
+};
+
+function LinesView({ players, editing, onPressSpot }: LinesViewProps) {
   const lineup = buildLineup(players);
-  const extras = [...lineup.extraForwards, ...lineup.extraDefense];
+  const goalieSpots: { label: string; player: Player | null; target: MoveTarget }[] = [
+    { label: "Starter", player: lineup.starter, target: { kind: "starter" } },
+    { label: "Backup", player: lineup.backup, target: { kind: "backup" } },
+  ];
+
+  const slotSheet = (title: string, group: PositionGroup, line: number, s: LineupSlot, occupant: Player | null) =>
+    onPressSpot({
+      title: `${title} ${s} · ${occupant?.name ?? "Empty"}`,
+      group,
+      occupant,
+      target: { kind: "slot", line, slot: s },
+    });
+
+  const benchSheet = (player: Player) =>
+    onPressSpot({ title: `${whereLabel(player)} · ${player.name}`, group: roleGroup(player.role), occupant: player, target: null });
 
   return (
-    <ScrollView contentContainerClassName="gap-3 p-4 pt-2">
+    <ScrollView contentContainerStyle={LINES_CONTENT}>
       <SectionHeader title="Forwards" />
-      {lineup.forwardLines.map((l) => (
-        <LineCard
-          key={l.line}
-          title={`Line ${l.line}`}
-          slots={[slot("LW", l.LW), slot("C", l.C), slot("RW", l.RW)]}
-        />
-      ))}
+      {lineup.forwardLines.map((l) => {
+        const slots: [LineupSlot, Player | null][] = [["LW", l.LW], ["C", l.C], ["RW", l.RW]];
+        return (
+          <LineCard
+            key={l.line}
+            title={`Line ${l.line}`}
+            slots={slots.map(([s, p]) => slot(s, p))}
+            onPressSlot={editing ? (i) => slotSheet(`Line ${l.line}`, "F", l.line, slots[i][0], slots[i][1]) : undefined}
+          />
+        );
+      })}
+
+      <ExtrasCard players={lineup.extraForwards} editing={editing} onPress={benchSheet} />
 
       <SectionHeader title="Defense" />
-      {lineup.defensePairs.map((p) => (
-        <LineCard key={p.line} title={`Pair ${p.line}`} slots={[slot("LD", p.LD), slot("RD", p.RD)]} />
-      ))}
+      {lineup.defensePairs.map((p) => {
+        const slots: [LineupSlot, Player | null][] = [["LD", p.LD], ["RD", p.RD]];
+        return (
+          <LineCard
+            key={p.line}
+            title={`Pair ${p.line}`}
+            slots={slots.map(([s, pl]) => slot(s, pl))}
+            onPressSlot={editing ? (i) => slotSheet(`Pair ${p.line}`, "D", p.line, slots[i][0], slots[i][1]) : undefined}
+          />
+        );
+      })}
 
-      {extras.length > 0 ? (
-        <LineCard title="Extras" slots={extras.map((p) => ({ label: p.position, player: p }))} />
-      ) : null}
+      <ExtrasCard players={lineup.extraDefense} editing={editing} onPress={benchSheet} />
 
+      <SectionHeader title="Goalies" />
       <LineCard
-        title="Goalies"
-        slots={[
-          { label: "Starter", player: lineup.starter },
-          ...lineup.backups.map((p) => ({ label: "Backup", player: p })),
-        ]}
+        title="Starter and backup"
+        slots={goalieSpots.map(({ label, player }) => ({ label, player }))}
+        onPressSlot={
+          editing
+            ? (i) => {
+                const { label, player, target } = goalieSpots[i];
+                onPressSpot({ title: `${label} · ${player?.name ?? "Empty"}`, group: "G", occupant: player, target });
+              }
+            : undefined
+        }
       />
+      <ExtrasCard players={lineup.extraGoalies} editing={editing} onPress={benchSheet} />
     </ScrollView>
+  );
+}
+
+type ExtrasCardProps = { players: Player[]; editing: boolean; onPress: (player: Player) => void };
+
+function ExtrasCard({ players, editing, onPress }: ExtrasCardProps) {
+  if (players.length === 0) return null;
+  return (
+    <LineCard
+      title="Extras"
+      slots={players.map((p) => ({ label: p.position, player: p }))}
+      onPressSlot={editing ? (i) => onPress(players[i]) : undefined}
+    />
+  );
+}
+
+function AddPlayerButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      className="min-h-11 items-center justify-center rounded-lg border border-blue-600 bg-white px-6 active:bg-blue-50"
+    >
+      <Text className="font-semibold text-blue-600">+ Add player</Text>
+    </Pressable>
   );
 }
 
@@ -107,7 +323,7 @@ function SpecialTeamsView({ units }: { units: UnitWithPlayers[] }) {
   const penaltyKill = units.filter((u) => u.kind === "PK");
 
   return (
-    <ScrollView contentContainerClassName="gap-3 p-4 pt-2">
+    <ScrollView contentContainerStyle={SPECIAL_TEAMS_CONTENT}>
       {powerPlay.length > 0 ? <SectionHeader title="Power play" /> : null}
       {powerPlay.map((unit) => (
         <UnitCard key={unit.id} unit={unit} />
@@ -121,5 +337,5 @@ function SpecialTeamsView({ units }: { units: UnitWithPlayers[] }) {
 }
 
 function SectionHeader({ title }: { title: string }) {
-  return <Text className="mt-2 text-xs font-bold uppercase tracking-wide text-gray-500">{title}</Text>;
+  return <Text className="mt-2 text-center text-xs font-bold uppercase tracking-wide text-gray-500">{title}</Text>;
 }

@@ -7,7 +7,8 @@ export type PlayerRole =
   | "defense"
   | "extra_defense"
   | "starter"
-  | "backup";
+  | "backup"
+  | "extra_goalie";
 export type LineupSlot = "LW" | "C" | "RW" | "LD" | "RD";
 export type UnitKind = "PP" | "PK";
 export type UnitStrength = "5on4" | "4on3" | "4on5" | "3on5";
