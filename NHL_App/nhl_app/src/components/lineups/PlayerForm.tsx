@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
 
-import { BODY, CHIPS, FIELD, HEADER, INPUT, INPUT_FOCUSED, PLACEHOLDER_COLOR } from "@/components/formStyles";
+import { FormHeader } from "@/components/FormHeader";
+import { BODY, CHIPS, FIELD, INPUT, INPUT_FOCUSED, PLACEHOLDER_COLOR } from "@/components/formStyles";
 import type { PlayerInput } from "@/db/players";
 import type { Position } from "@/db/types";
 
@@ -54,26 +55,7 @@ function FormFields({ title, initial, saving, onSubmit, onCancel }: Omit<PlayerF
 
   return (
     <KeyboardAvoidingView className="flex-1 bg-white" behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={HEADER} className="border-b border-gray-200">
-        <Pressable
-          onPress={onCancel}
-          accessibilityRole="button"
-          className="min-h-12 min-w-20 items-center justify-center rounded-lg px-4 active:bg-gray-100"
-        >
-          <Text className="text-lg text-blue-600">Cancel</Text>
-        </Pressable>
-        <Text className="flex-1 text-center text-lg font-semibold" numberOfLines={1}>
-          {title}
-        </Text>
-        <Pressable
-          onPress={save}
-          disabled={saving}
-          accessibilityRole="button"
-          className="min-h-12 min-w-20 items-center justify-center rounded-lg px-4 active:bg-blue-50"
-        >
-          <Text className={`text-lg font-semibold ${saving ? "text-gray-400" : "text-blue-600"}`}>Save</Text>
-        </Pressable>
-      </View>
+      <FormHeader title={title} saving={saving} onCancel={onCancel} onSave={save} />
 
       <View style={BODY}>
         <View style={FIELD}>

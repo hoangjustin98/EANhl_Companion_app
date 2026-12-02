@@ -11,12 +11,13 @@ export type SheetActionItem = { label: string; onPress: () => void; destructive?
 type SlotSheetProps = {
   visible: boolean;
   title: string;
-  occupant: Player | null;
   actions: SheetActionItem[];
-  candidates: SheetCandidate[];
-  emptyCandidatesMessage: string;
-  onPick: (player: Player) => void;
   onClose: () => void;
+  /** The player list is shown only when `candidates` and `onPick` are given. */
+  occupant?: Player | null;
+  candidates?: SheetCandidate[];
+  emptyCandidatesMessage?: string;
+  onPick?: (player: Player) => void;
 };
 
 export function SlotSheet({
@@ -59,10 +60,12 @@ export function SlotSheet({
             <SheetAction key={action.label} {...action} />
           ))}
 
-          <Text className="mt-3 text-xs font-bold uppercase tracking-wide text-gray-500">
-            {occupant ? "Swap with" : "Choose a player"}
-          </Text>
-          {candidates.length === 0 ? (
+          {candidates && onPick ? (
+            <Text className="mt-3 text-xs font-bold uppercase tracking-wide text-gray-500">
+              {occupant ? "Swap with" : "Choose a player"}
+            </Text>
+          ) : null}
+          {!candidates || !onPick ? null : candidates.length === 0 ? (
             <Text className="py-3 text-base text-gray-500">
               {emptyCandidatesMessage}
             </Text>

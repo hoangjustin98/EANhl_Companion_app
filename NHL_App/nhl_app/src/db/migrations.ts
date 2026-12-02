@@ -173,6 +173,39 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX special_teams_units_franchise_roster ON special_teams_units(franchise_id, roster);
   CREATE UNIQUE INDEX unit_players_spot ON unit_players(unit_id, sort_order);
   `,
+  // Drafted players move from a name on each pick into their own prospects table (details
+  // left blank to fill in later), and picks gain an optional note such as where they came from.
+  `
+  CREATE TABLE draft_picks_new (
+    id INTEGER PRIMARY KEY,
+    draft_class_id INTEGER NOT NULL REFERENCES draft_classes(id) ON DELETE CASCADE,
+    overall_pick INTEGER NOT NULL CHECK (overall_pick >= 1),
+    note TEXT,
+    UNIQUE (draft_class_id, overall_pick)
+  );
+
+  INSERT INTO draft_picks_new (id, draft_class_id, overall_pick)
+  SELECT id, draft_class_id, overall_pick FROM draft_picks;
+
+  CREATE TABLE prospects (
+    id INTEGER PRIMARY KEY,
+    draft_class_id INTEGER NOT NULL REFERENCES draft_classes(id) ON DELETE CASCADE,
+    draft_pick_id INTEGER UNIQUE REFERENCES draft_picks(id) ON DELETE SET NULL,
+    name TEXT NOT NULL,
+    position TEXT CHECK (position IN ('LW', 'C', 'RW', 'LD', 'RD', 'L/RD', 'G')),
+    overall INTEGER CHECK (overall BETWEEN 0 AND 99),
+    potential TEXT,
+    confidence TEXT CHECK (confidence IN ('Low', 'Med', 'High'))
+  );
+
+  INSERT INTO prospects (draft_class_id, draft_pick_id, name)
+  SELECT draft_class_id, id, player_name FROM draft_picks ORDER BY draft_class_id, overall_pick;
+
+  DROP TABLE draft_picks;
+  ALTER TABLE draft_picks_new RENAME TO draft_picks;
+
+  CREATE INDEX prospects_class ON prospects(draft_class_id);
+  `,
 ];
 
 export async function migrateDb(db: SQLiteDatabase): Promise<void> {
