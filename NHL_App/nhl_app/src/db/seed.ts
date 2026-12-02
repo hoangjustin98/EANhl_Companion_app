@@ -3,7 +3,8 @@ import type { SQLiteDatabase } from "expo-sqlite";
 import sample from "./seed/reginaAliens.json";
 import type { LineupSlot, PlayerRole, Position, Roster, UnitKind, UnitStrength } from "./types";
 
-type SampleUnit = { name: string; type: UnitStrength; playerIds: string[] };
+// The notes export calls 4M power plays "4on3"; the app stores them as 4on4.
+type SampleUnit = { name: string; type: UnitStrength | "4on3"; playerIds: string[] };
 
 type SampleFranchiseFile = {
   team: { name: string; city: string };
@@ -35,9 +36,16 @@ export async function seedSampleFranchise(db: SQLiteDatabase): Promise<void> {
     const franchiseId = franchise.lastInsertRowId;
 
     // The sample file links unit players by its own string ids.
-    const playerIds = new Map<string, number>();
+    const players = new Map<string, { id: number; roster: Roster }>();
     for (const roster of data.rosters) {
+      // The notes list every non-starting goalie as a backup; only the first one is dressed.
+      let hasBackup = false;
       for (const p of roster.players) {
+        let role = p.role;
+        if (role === "backup") {
+          role = hasBackup ? "extra_goalie" : "backup";
+          hasBackup = true;
+        }
         const result = await db.runAsync(
           `INSERT INTO players (franchise_id, roster, name, position, overall, role, line, slot)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -46,11 +54,11 @@ export async function seedSampleFranchise(db: SQLiteDatabase): Promise<void> {
           p.name,
           p.position,
           p.overall,
-          p.role,
+          role,
           p.line,
           p.slot,
         );
-        playerIds.set(p.id, result.lastInsertRowId);
+        players.set(p.id, { id: result.lastInsertRowId, roster: roster.league });
       }
     }
 
@@ -60,19 +68,23 @@ export async function seedSampleFranchise(db: SQLiteDatabase): Promise<void> {
     ];
     for (const [kind, units] of unitGroups) {
       for (const [unitIndex, unit] of units.entries()) {
+        const unitPlayers = unit.playerIds.map((sampleId) => {
+          const player = players.get(sampleId);
+          if (player === undefined) {
+            throw new Error(`Sample unit ${unit.name} references unknown player ${sampleId}`);
+          }
+          return player;
+        });
         const result = await db.runAsync(
-          "INSERT INTO special_teams_units (franchise_id, kind, strength, name, sort_order) VALUES (?, ?, ?, ?, ?)",
+          "INSERT INTO special_teams_units (franchise_id, roster, kind, strength, name, sort_order) VALUES (?, ?, ?, ?, ?, ?)",
           franchiseId,
+          unitPlayers[0]?.roster ?? "NHL",
           kind,
-          unit.type,
+          unit.type === "4on3" ? "4on4" : unit.type,
           unit.name,
           unitIndex,
         );
-        for (const [playerIndex, sampleId] of unit.playerIds.entries()) {
-          const playerId = playerIds.get(sampleId);
-          if (playerId === undefined) {
-            throw new Error(`Sample unit ${unit.name} references unknown player ${sampleId}`);
-          }
+        for (const [playerIndex, { id: playerId }] of unitPlayers.entries()) {
           await db.runAsync(
             "INSERT INTO unit_players (unit_id, player_id, sort_order) VALUES (?, ?, ?)",
             result.lastInsertRowId,

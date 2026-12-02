@@ -7,10 +7,11 @@ export type PlayerRole =
   | "defense"
   | "extra_defense"
   | "starter"
-  | "backup";
+  | "backup"
+  | "extra_goalie";
 export type LineupSlot = "LW" | "C" | "RW" | "LD" | "RD";
 export type UnitKind = "PP" | "PK";
-export type UnitStrength = "5on4" | "4on3" | "4on5" | "3on5";
+export type UnitStrength = "5on4" | "4on4" | "4on5" | "3on5";
 
 export type Franchise = {
   id: number;
@@ -19,8 +20,6 @@ export type Franchise = {
   leagueSize: LeagueSize;
   createdAt: string;
 };
-
-export type RosterCounts = Record<Roster, number>;
 
 export type Player = {
   id: number;
@@ -37,11 +36,15 @@ export type Player = {
 export type SpecialTeamsUnit = {
   id: number;
   franchiseId: number;
+  roster: Roster;
   kind: UnitKind;
   strength: UnitStrength;
   name: string;
   sortOrder: number;
 };
+
+export type UnitPlayerSpot = Player & { spot: number };
+export type UnitWithPlayers = SpecialTeamsUnit & { players: UnitPlayerSpot[] };
 
 export type UnitPlayer = {
   unitId: number;

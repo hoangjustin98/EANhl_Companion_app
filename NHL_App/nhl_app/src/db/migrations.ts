@@ -86,19 +86,114 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX special_teams_units_franchise ON special_teams_units(franchise_id);
   CREATE INDEX draft_classes_franchise ON draft_classes(franchise_id);
   `,
+  `
+  ALTER TABLE special_teams_units
+    ADD COLUMN roster TEXT NOT NULL DEFAULT 'NHL' CHECK (roster IN ('NHL', 'AHL'));
+
+  UPDATE special_teams_units
+  SET roster = (
+    SELECT p.roster
+    FROM unit_players up
+    JOIN players p ON p.id = up.player_id
+    WHERE up.unit_id = special_teams_units.id
+    ORDER BY up.sort_order
+    LIMIT 1
+  )
+  WHERE EXISTS (SELECT 1 FROM unit_players up WHERE up.unit_id = special_teams_units.id);
+
+  DROP INDEX special_teams_units_franchise;
+  CREATE INDEX special_teams_units_franchise_roster ON special_teams_units(franchise_id, roster);
+  `,
+  // Adds the extra_goalie role. SQLite can't change a CHECK, so the table is rebuilt.
+  // Any backup after a team's first-entered one becomes an extra goalie.
+  `
+  CREATE TABLE players_new (
+    id INTEGER PRIMARY KEY,
+    franchise_id INTEGER NOT NULL REFERENCES franchises(id) ON DELETE CASCADE,
+    roster TEXT NOT NULL CHECK (roster IN ('NHL', 'AHL')),
+    name TEXT NOT NULL,
+    position TEXT NOT NULL CHECK (position IN ('LW', 'C', 'RW', 'LD', 'RD', 'L/RD', 'G')),
+    overall INTEGER NOT NULL CHECK (overall BETWEEN 0 AND 99),
+    role TEXT NOT NULL CHECK (role IN ('forward', 'extra_forward', 'defense', 'extra_defense', 'starter', 'backup', 'extra_goalie')),
+    line INTEGER CHECK (line >= 1),
+    slot TEXT,
+    CHECK ((role IN ('forward', 'defense')) = (line IS NOT NULL)),
+    CHECK ((line IS NULL) = (slot IS NULL)),
+    CHECK (
+      slot IS NULL
+      OR (role = 'forward' AND slot IN ('LW', 'C', 'RW'))
+      OR (role = 'defense' AND slot IN ('LD', 'RD'))
+    )
+  );
+
+  INSERT INTO players_new (id, franchise_id, roster, name, position, overall, role, line, slot)
+  SELECT
+    id, franchise_id, roster, name, position, overall,
+    CASE
+      WHEN role = 'backup' AND id NOT IN (
+        SELECT MIN(id) FROM players WHERE role = 'backup' GROUP BY franchise_id, roster
+      ) THEN 'extra_goalie'
+      ELSE role
+    END,
+    line, slot
+  FROM players;
+
+  DROP TABLE players;
+  ALTER TABLE players_new RENAME TO players;
+
+  CREATE INDEX players_franchise_roster ON players(franchise_id, roster);
+  CREATE UNIQUE INDEX players_lineup_slot ON players(franchise_id, roster, line, slot) WHERE line IS NOT NULL;
+  CREATE UNIQUE INDEX players_one_starter ON players(franchise_id, roster) WHERE role = 'starter';
+  CREATE UNIQUE INDEX players_one_backup ON players(franchise_id, roster) WHERE role = 'backup';
+  `,
+  // 4M power-play units are 4-on-4, not 4-on-3 (table rebuilt to change the CHECK),
+  // and a unit's sort_order is now its spot number, held by at most one player.
+  `
+  CREATE TABLE special_teams_units_new (
+    id INTEGER PRIMARY KEY,
+    franchise_id INTEGER NOT NULL REFERENCES franchises(id) ON DELETE CASCADE,
+    roster TEXT NOT NULL CHECK (roster IN ('NHL', 'AHL')),
+    kind TEXT NOT NULL CHECK (kind IN ('PP', 'PK')),
+    strength TEXT NOT NULL,
+    name TEXT NOT NULL,
+    sort_order INTEGER NOT NULL,
+    CHECK (
+      (kind = 'PP' AND strength IN ('5on4', '4on4'))
+      OR (kind = 'PK' AND strength IN ('4on5', '3on5'))
+    )
+  );
+
+  INSERT INTO special_teams_units_new (id, franchise_id, roster, kind, strength, name, sort_order)
+  SELECT id, franchise_id, roster, kind, CASE strength WHEN '4on3' THEN '4on4' ELSE strength END, name, sort_order
+  FROM special_teams_units;
+
+  DROP TABLE special_teams_units;
+  ALTER TABLE special_teams_units_new RENAME TO special_teams_units;
+
+  CREATE INDEX special_teams_units_franchise_roster ON special_teams_units(franchise_id, roster);
+  CREATE UNIQUE INDEX unit_players_spot ON unit_players(unit_id, sort_order);
+  `,
 ];
 
 export async function migrateDb(db: SQLiteDatabase): Promise<void> {
-  // foreign_keys has no effect inside a transaction, so set it before migrating.
-  await db.execAsync("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
+  // Foreign keys stay off while migrating so a table rebuild doesn't cascade-delete rows
+  // that reference it. foreign_keys can only change outside a transaction.
+  await db.execAsync("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = OFF;");
+  try {
+    const row = await db.getFirstAsync<{ user_version: number }>("PRAGMA user_version");
+    const current = row?.user_version ?? 0;
 
-  const row = await db.getFirstAsync<{ user_version: number }>("PRAGMA user_version");
-  const current = row?.user_version ?? 0;
-
-  for (let version = current; version < MIGRATIONS.length; version++) {
-    await db.withTransactionAsync(async () => {
-      await db.execAsync(MIGRATIONS[version]);
-      await db.execAsync(`PRAGMA user_version = ${version + 1}`);
-    });
+    for (let version = current; version < MIGRATIONS.length; version++) {
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(MIGRATIONS[version]);
+        const broken = await db.getAllAsync("PRAGMA foreign_key_check");
+        if (broken.length > 0) {
+          throw new Error(`Migration ${version + 1} left ${broken.length} broken references`);
+        }
+        await db.execAsync(`PRAGMA user_version = ${version + 1}`);
+      });
+    }
+  } finally {
+    await db.execAsync("PRAGMA foreign_keys = ON;");
   }
 }
