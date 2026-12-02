@@ -63,6 +63,26 @@ export async function releasePlayer(db: SQLiteDatabase, playerId: number): Promi
 }
 
 /**
+ * Moves a player to the franchise's other team (call-up or send-down). Units belong to one
+ * team, so the player leaves theirs; they land where a new player of their position would.
+ */
+export async function transferPlayer(db: SQLiteDatabase, player: Player, toRoster: Roster): Promise<void> {
+  const targetPlayers = await getRoster(db, player.franchiseId, toRoster);
+  const spot = placementForNewPlayer(targetPlayers, player.position);
+  await db.withTransactionAsync(async () => {
+    await db.runAsync("DELETE FROM unit_players WHERE player_id = ?", player.id);
+    await db.runAsync(
+      "UPDATE players SET roster = ?, role = ?, line = ?, slot = ? WHERE id = ?",
+      toRoster,
+      spot.role,
+      spot.line,
+      spot.slot,
+      player.id,
+    );
+  });
+}
+
+/**
  * Writes a set of new spots in one transaction. Everyone moving is first taken out of the
  * lineup, so a swap never trips the one-player-per-slot or one-starter rules halfway through.
  */

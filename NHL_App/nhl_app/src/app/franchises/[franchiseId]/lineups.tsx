@@ -13,6 +13,7 @@ import { useFranchiseIdParam } from "@/hooks/useFranchiseIdParam";
 import {
   useAddPlayer,
   useMovePlayer,
+  useTransferPlayer,
   useReleasePlayer,
   useUpdatePlayer,
 } from "@/hooks/usePlayerMutations";
@@ -79,6 +80,7 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
   const updatePlayer = useUpdatePlayer(franchiseId);
   const releasePlayer = useReleasePlayer(franchiseId);
   const movePlayer = useMovePlayer(franchiseId);
+  const transferPlayer = useTransferPlayer(franchiseId);
   const setUnitSpot = useSetUnitSpot(franchiseId);
   const clearUnitSpot = useClearUnitSpot(franchiseId);
   const createDefaultUnits = useCreateDefaultUnits(franchiseId);
@@ -105,6 +107,26 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
     } else if (sheet.occupant) {
       move(sheet.occupant.id, targetOf(candidate));
     }
+  };
+
+  const confirmTransfer = (player: Player) => {
+    setSheet(null);
+    const toRoster: Roster = player.roster === "NHL" ? "AHL" : "NHL";
+    const transfer = () => transferPlayer.mutate({ player, toRoster }, { onError: showSaveError });
+    const unitNames = (units.data ?? []).filter((u) => u.players.some((p) => p.id === player.id)).map((u) => u.name);
+    if (unitNames.length === 0) {
+      transfer();
+      return;
+    }
+    const sendingDown = toRoster === "AHL";
+    Alert.alert(
+      sendingDown ? `Send ${player.name} down?` : `Call ${player.name} up?`,
+      `They'll be removed from ${joinNames(unitNames)}.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: sendingDown ? "Send down" : "Call up", onPress: transfer },
+      ],
+    );
   };
 
   const confirmRelease = (player: Player) => {
@@ -164,6 +186,10 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
         },
       });
     }
+    actions.push({
+      label: occupant.roster === "NHL" ? "Send down to AHL" : "Call up to NHL",
+      onPress: () => confirmTransfer(occupant),
+    });
     actions.push({ label: "Release", destructive: true, onPress: () => confirmRelease(occupant) });
     return actions;
   };
@@ -245,6 +271,11 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
       />
     </View>
   );
+}
+
+/** "PP1", "PP1 and 4M PP1", "PP1, PK2 and 4M PP1" */
+function joinNames(names: string[]): string {
+  return names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
 function candidatesFor(sheet: SheetState, teamPlayers: Player[]): SheetCandidate[] {

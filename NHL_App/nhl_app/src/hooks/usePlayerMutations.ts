@@ -1,7 +1,14 @@
 import { useMutation } from "@tanstack/react-query";
 import { useSQLiteContext } from "expo-sqlite";
 
-import { addPlayer, applyPlacements, releasePlayer, updatePlayer, type PlayerInput } from "@/db/players";
+import {
+  addPlayer,
+  applyPlacements,
+  releasePlayer,
+  transferPlayer,
+  updatePlayer,
+  type PlayerInput,
+} from "@/db/players";
 import type { Player, Roster } from "@/db/types";
 import { planMove, type MoveTarget } from "@/lib/lineupMoves";
 
@@ -32,6 +39,15 @@ export function useReleasePlayer(franchiseId: number) {
   const refresh = useRefreshFranchise(franchiseId);
   return useMutation({
     mutationFn: (playerId: number) => releasePlayer(db, playerId),
+    onSuccess: refresh,
+  });
+}
+
+export function useTransferPlayer(franchiseId: number) {
+  const db = useSQLiteContext();
+  const refresh = useRefreshFranchise(franchiseId);
+  return useMutation({
+    mutationFn: ({ player, toRoster }: { player: Player; toRoster: Roster }) => transferPlayer(db, player, toRoster),
     onSuccess: refresh,
   });
 }
