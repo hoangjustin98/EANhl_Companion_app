@@ -1,8 +1,28 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
-import type { DraftClass, DraftClassWithItems, DraftPick, Prospect } from "./types";
+import { canJoinTeam } from "@/lib/draft";
+import { placementForNewPlayer } from "@/lib/lineupMoves";
+
+import { getRoster } from "./lineups";
+import type {
+  DraftClass,
+  DraftClassWithItems,
+  DraftPick,
+  Position,
+  PotentialConfidence,
+  Prospect,
+  Roster,
+} from "./types";
 
 export type PickInput = { overallPick: number; note: string | null };
+export type ProspectInput = {
+  name: string;
+  position: Position;
+  overall: number;
+  potential: string;
+  confidence: PotentialConfidence | null;
+  draftPickId: number | null;
+};
 
 export async function getDraftClasses(db: SQLiteDatabase, franchiseId: number): Promise<DraftClassWithItems[]> {
   const classes = await db.getAllAsync<DraftClass>(
@@ -85,4 +105,69 @@ export async function updatePick(db: SQLiteDatabase, pickId: number, input: Pick
 
 export async function deletePick(db: SQLiteDatabase, pickId: number): Promise<void> {
   await db.runAsync("DELETE FROM draft_picks WHERE id = ?", pickId);
+}
+
+export async function addProspect(db: SQLiteDatabase, classId: number, input: ProspectInput): Promise<void> {
+  await db.runAsync(
+    `INSERT INTO prospects (draft_class_id, draft_pick_id, name, position, overall, potential, confidence)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    classId,
+    input.draftPickId,
+    input.name,
+    input.position,
+    input.overall,
+    input.potential,
+    input.confidence,
+  );
+}
+
+export async function updateProspect(db: SQLiteDatabase, prospectId: number, input: ProspectInput): Promise<void> {
+  await db.runAsync(
+    `UPDATE prospects
+     SET draft_pick_id = ?, name = ?, position = ?, overall = ?, potential = ?, confidence = ?
+     WHERE id = ?`,
+    input.draftPickId,
+    input.name,
+    input.position,
+    input.overall,
+    input.potential,
+    input.confidence,
+    prospectId,
+  );
+}
+
+export async function deleteProspect(db: SQLiteDatabase, prospectId: number): Promise<void> {
+  await db.runAsync("DELETE FROM prospects WHERE id = ?", prospectId);
+}
+
+/**
+ * Turns a prospect into a player on the NHL or AHL team, placed where a new player of their
+ * position goes, and removes them from the draft class. Their pick stays in the class.
+ */
+export async function signProspect(
+  db: SQLiteDatabase,
+  franchiseId: number,
+  prospect: Prospect,
+  roster: Roster,
+): Promise<void> {
+  if (!canJoinTeam(prospect)) {
+    throw new Error(`${prospect.name} needs a position and overall first.`);
+  }
+  const players = await getRoster(db, franchiseId, roster);
+  const spot = placementForNewPlayer(players, prospect.position);
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `INSERT INTO players (franchise_id, roster, name, position, overall, role, line, slot)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      franchiseId,
+      roster,
+      prospect.name,
+      prospect.position,
+      prospect.overall,
+      spot.role,
+      spot.line,
+      spot.slot,
+    );
+    await db.runAsync("DELETE FROM prospects WHERE id = ?", prospect.id);
+  });
 }

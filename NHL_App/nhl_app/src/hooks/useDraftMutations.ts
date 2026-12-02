@@ -4,14 +4,19 @@ import { useSQLiteContext } from "expo-sqlite";
 import {
   addDraftClass,
   addPick,
+  addProspect,
   deleteDraftClass,
   deletePick,
+  deleteProspect,
   renameDraftClass,
+  signProspect,
   updatePick,
+  updateProspect,
   type PickInput,
+  type ProspectInput,
 } from "@/db/drafts";
 import { setLeagueSize } from "@/db/franchises";
-import type { LeagueSize } from "@/db/types";
+import type { LeagueSize, Prospect, Roster } from "@/db/types";
 
 import { useRefreshFranchise } from "./useRefreshFranchise";
 
@@ -65,6 +70,44 @@ export function useUpdatePick(franchiseId: number) {
   const refresh = useRefreshFranchise(franchiseId);
   return useMutation({
     mutationFn: ({ pickId, input }: { pickId: number; input: PickInput }) => updatePick(db, pickId, input),
+    onSuccess: refresh,
+  });
+}
+
+export function useAddProspect(franchiseId: number) {
+  const db = useSQLiteContext();
+  const refresh = useRefreshFranchise(franchiseId);
+  return useMutation({
+    mutationFn: ({ classId, input }: { classId: number; input: ProspectInput }) => addProspect(db, classId, input),
+    onSuccess: refresh,
+  });
+}
+
+export function useUpdateProspect(franchiseId: number) {
+  const db = useSQLiteContext();
+  const refresh = useRefreshFranchise(franchiseId);
+  return useMutation({
+    mutationFn: ({ prospectId, input }: { prospectId: number; input: ProspectInput }) =>
+      updateProspect(db, prospectId, input),
+    onSuccess: refresh,
+  });
+}
+
+export function useDeleteProspect(franchiseId: number) {
+  const db = useSQLiteContext();
+  const refresh = useRefreshFranchise(franchiseId);
+  return useMutation({
+    mutationFn: (prospectId: number) => deleteProspect(db, prospectId),
+    onSuccess: refresh,
+  });
+}
+
+export function useSignProspect(franchiseId: number) {
+  const db = useSQLiteContext();
+  const refresh = useRefreshFranchise(franchiseId);
+  return useMutation({
+    mutationFn: ({ prospect, roster }: { prospect: Prospect; roster: Roster }) =>
+      signProspect(db, franchiseId, prospect, roster),
     onSuccess: refresh,
   });
 }

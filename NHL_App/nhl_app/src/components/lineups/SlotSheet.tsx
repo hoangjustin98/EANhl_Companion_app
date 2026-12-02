@@ -6,7 +6,8 @@ import type { Player } from "@/db/types";
 const SHEET_CONTENT = { gap: 10, padding: 16 } as const;
 
 export type SheetCandidate = { player: Player; where: string };
-export type SheetActionItem = { label: string; onPress: () => void; destructive?: boolean };
+/** An action button; with `disabledReason` it is greyed out and shows why. */
+export type SheetActionItem = { label: string; onPress: () => void; destructive?: boolean; disabledReason?: string };
 
 type SlotSheetProps = {
   visible: boolean;
@@ -96,30 +97,30 @@ export function SlotSheet({
   );
 }
 
-function SheetAction({
-  label,
-  onPress,
-  destructive = false,
-}: {
-  label: string;
-  onPress: () => void;
-  destructive?: boolean;
-}) {
+function SheetAction({ label, onPress, destructive = false, disabledReason }: SheetActionItem) {
+  const disabled = disabledReason !== undefined;
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
       className={`min-h-14 items-center justify-center rounded-xl border px-4 py-3 ${
-        destructive
-          ? "border-red-200 active:bg-red-50"
-          : "border-blue-200 active:bg-blue-50"
+        disabled
+          ? "border-gray-200"
+          : destructive
+            ? "border-red-200 active:bg-red-50"
+            : "border-blue-200 active:bg-blue-50"
       }`}
     >
       <Text
-        className={`text-lg font-medium ${destructive ? "text-red-600" : "text-blue-600"}`}
+        className={`text-lg font-medium ${
+          disabled ? "text-gray-400" : destructive ? "text-red-600" : "text-blue-600"
+        }`}
       >
         {label}
       </Text>
+      {disabled ? <Text className="text-sm text-gray-500">{disabledReason}</Text> : null}
     </Pressable>
   );
 }

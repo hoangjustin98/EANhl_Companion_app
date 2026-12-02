@@ -1,4 +1,4 @@
-import type { LeagueSize, Position } from "@/db/types";
+import type { LeagueSize, Position, Prospect } from "@/db/types";
 
 import { positionGroup, type PositionGroup } from "./lineupMoves";
 
@@ -30,4 +30,9 @@ export const POTENTIALS: Record<PositionGroup, readonly string[]> = {
 
 export function potentialsFor(position: Position): readonly string[] {
   return POTENTIALS[positionGroup(position)];
+}
+
+/** A prospect can become a player once they have the details a player needs. */
+export function canJoinTeam(prospect: Prospect): prospect is Prospect & { position: Position; overall: number } {
+  return prospect.position !== null && prospect.overall !== null;
 }

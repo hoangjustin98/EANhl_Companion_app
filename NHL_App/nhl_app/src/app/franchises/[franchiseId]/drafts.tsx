@@ -5,24 +5,30 @@ import { ClassForm } from "@/components/drafts/ClassForm";
 import { DraftCalculator } from "@/components/drafts/DraftCalculator";
 import { PickForm } from "@/components/drafts/PickForm";
 import { PickRow } from "@/components/drafts/PickRow";
+import { ProspectForm } from "@/components/drafts/ProspectForm";
+import { ProspectRow } from "@/components/drafts/ProspectRow";
 import { SlotSheet, type SheetActionItem } from "@/components/lineups/SlotSheet";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { StatusView } from "@/components/StatusView";
-import type { PickInput } from "@/db/drafts";
-import type { DraftClassWithItems, DraftPick, Franchise } from "@/db/types";
+import type { PickInput, ProspectInput } from "@/db/drafts";
+import type { DraftClassWithItems, DraftPick, Franchise, Prospect, Roster } from "@/db/types";
 import { useDraftClasses } from "@/hooks/useDraftClasses";
 import {
   useAddDraftClass,
   useAddPick,
+  useAddProspect,
   useDeleteDraftClass,
   useDeletePick,
+  useDeleteProspect,
   useRenameDraftClass,
   useSetLeagueSize,
+  useSignProspect,
   useUpdatePick,
+  useUpdateProspect,
 } from "@/hooks/useDraftMutations";
 import { useFranchise } from "@/hooks/useFranchise";
 import { useFranchiseIdParam } from "@/hooks/useFranchiseIdParam";
-import { toRoundPick } from "@/lib/draft";
+import { canJoinTeam, toRoundPick } from "@/lib/draft";
 
 const LEAGUE_OPTIONS = [
   { value: "32", label: "32 teams" },
@@ -34,8 +40,11 @@ const CONTENT = { gap: 20, padding: 16, paddingTop: 8 } as const;
 const CHIP_ROW = { gap: 10, paddingVertical: 2 } as const;
 const SECTION = { gap: 10 } as const;
 
-type SheetState = { kind: "class" } | { kind: "pick"; pick: DraftPick };
-type FormState = { kind: "class"; mode: "add" | "rename" } | { kind: "pick"; pick: DraftPick | null };
+type SheetState = { kind: "class" } | { kind: "pick"; pick: DraftPick } | { kind: "prospect"; prospect: Prospect };
+type FormState =
+  | { kind: "class"; mode: "add" | "rename" }
+  | { kind: "pick"; pick: DraftPick | null }
+  | { kind: "prospect"; prospect: Prospect | null; pickId?: number };
 
 export default function DraftsScreen() {
   const franchiseId = useFranchiseIdParam();
@@ -77,6 +86,10 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
   const addPick = useAddPick(franchise.id);
   const updatePick = useUpdatePick(franchise.id);
   const deletePick = useDeletePick(franchise.id);
+  const addProspect = useAddProspect(franchise.id);
+  const updateProspect = useUpdateProspect(franchise.id);
+  const deleteProspect = useDeleteProspect(franchise.id);
+  const signProspect = useSignProspect(franchise.id);
 
   // Falls back to the first class when nothing is chosen yet or the chosen one was deleted.
   const selected = classes.find((c) => c.id === selectedId) ?? classes[0] ?? null;
@@ -109,6 +122,44 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
     }
   };
 
+  const pickFor = (prospect: Prospect) =>
+    selected?.picks.find((pick) => pick.id === prospect.draftPickId) ?? null;
+
+  // Picks no other prospect holds, plus the edited prospect's own pick.
+  const openPicksFor = (prospect: Prospect | null) =>
+    selected
+      ? selected.picks.filter(
+          (pick) => pick.id === prospect?.draftPickId || !selected.prospects.some((p) => p.draftPickId === pick.id),
+        )
+      : [];
+
+  const submitProspect = (input: ProspectInput) => {
+    if (form?.kind !== "prospect" || !selected) {
+      return;
+    }
+    if (form.prospect) {
+      updateProspect.mutate({ prospectId: form.prospect.id, input }, { onSuccess: closeForm, onError: showSaveError });
+    } else {
+      addProspect.mutate({ classId: selected.id, input }, { onSuccess: closeForm, onError: showSaveError });
+    }
+  };
+
+  const confirmSign = (prospect: Prospect, roster: Roster) => {
+    setSheet(null);
+    Alert.alert(`Add ${prospect.name} to the ${roster}?`, "They'll leave the draft list.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Add", onPress: () => signProspect.mutate({ prospect, roster }, { onError: showSaveError }) },
+    ]);
+  };
+
+  const confirmDeleteProspect = (prospect: Prospect) => {
+    setSheet(null);
+    Alert.alert(`Delete ${prospect.name}?`, undefined, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: () => deleteProspect.mutate(prospect.id, { onError: showSaveError }) },
+    ]);
+  };
+
   const confirmDeleteClass = (draftClass: DraftClassWithItems) => {
     setSheet(null);
     Alert.alert(`Delete ${draftClass.label}?`, "Its picks and prospects will be removed.", [
@@ -127,8 +178,25 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
         { label: "Delete class", destructive: true, onPress: () => confirmDeleteClass(selected) },
       ];
     }
+    if (sheet.kind === "prospect") {
+      const { prospect } = sheet;
+      const missing = canJoinTeam(prospect) ? undefined : "Add position and overall first";
+      return [
+        { label: "Edit details", onPress: () => { setSheet(null); setForm({ kind: "prospect", prospect }); } },
+        { label: "Add to NHL", disabledReason: missing, onPress: () => confirmSign(prospect, "NHL") },
+        { label: "Add to AHL", disabledReason: missing, onPress: () => confirmSign(prospect, "AHL") },
+        { label: "Delete", destructive: true, onPress: () => confirmDeleteProspect(prospect) },
+      ];
+    }
     const { pick } = sheet;
+    const prospect = prospectFor(pick);
     return [
+      prospect
+        ? { label: `Edit ${prospect.name}`, onPress: () => { setSheet(null); setForm({ kind: "prospect", prospect }); } }
+        : {
+            label: "Add prospect",
+            onPress: () => { setSheet(null); setForm({ kind: "prospect", prospect: null, pickId: pick.id }); },
+          },
       { label: "Edit pick", onPress: () => { setSheet(null); setForm({ kind: "pick", pick }); } },
       {
         label: "Delete pick",
@@ -142,6 +210,9 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
     if (sheet?.kind === "pick") {
       const { round, pick } = toRoundPick(sheet.pick.overallPick, franchise.leagueSize);
       return `#${sheet.pick.overallPick} · Round ${round}, Pick ${pick}`;
+    }
+    if (sheet?.kind === "prospect") {
+      return sheet.prospect.name;
     }
     return selected?.label ?? "";
   };
@@ -234,6 +305,28 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
             >
               <Text className="text-base font-medium text-blue-600">+ Add pick</Text>
             </Pressable>
+
+            <Text className="mt-4 text-xs font-bold uppercase tracking-wide text-gray-500">Prospects</Text>
+            {selected.prospects.length === 0 ? (
+              <Text className="py-2 text-center text-base text-gray-500">No prospects in this class yet.</Text>
+            ) : (
+              selected.prospects.map((prospect) => (
+                <ProspectRow
+                  key={prospect.id}
+                  prospect={prospect}
+                  pick={pickFor(prospect)}
+                  leagueSize={franchise.leagueSize}
+                  onPress={() => setSheet({ kind: "prospect", prospect })}
+                />
+              ))
+            )}
+            <Pressable
+              onPress={() => setForm({ kind: "prospect", prospect: null })}
+              accessibilityRole="button"
+              className="min-h-12 items-center justify-center rounded-xl border border-dashed border-blue-400 active:bg-blue-50"
+            >
+              <Text className="text-base font-medium text-blue-600">+ Add prospect</Text>
+            </Pressable>
           </View>
         ) : (
           <Text className="py-4 text-center text-base text-gray-500">No draft classes yet</Text>
@@ -261,6 +354,17 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
         }
         saving={addPick.isPending || updatePick.isPending}
         onSubmit={submitPick}
+        onCancel={closeForm}
+      />
+
+      <ProspectForm
+        visible={form?.kind === "prospect"}
+        title={form?.kind === "prospect" && form.prospect ? "Edit prospect" : "Add prospect"}
+        prospect={form?.kind === "prospect" ? form.prospect : null}
+        initialPickId={form?.kind === "prospect" ? (form.pickId ?? null) : null}
+        openPicks={openPicksFor(form?.kind === "prospect" ? form.prospect : null)}
+        saving={addProspect.isPending || updateProspect.isPending}
+        onSubmit={submitProspect}
         onCancel={closeForm}
       />
     </>
