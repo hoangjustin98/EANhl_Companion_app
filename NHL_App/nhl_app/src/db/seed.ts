@@ -102,11 +102,17 @@ export async function seedSampleFranchise(db: SQLiteDatabase): Promise<void> {
         draftClass.label,
         classIndex,
       );
+      // The notes only record each pick's player name, so their other prospect details stay blank.
       for (const pick of draftClass.picks) {
-        await db.runAsync(
-          "INSERT INTO draft_picks (draft_class_id, overall_pick, player_name) VALUES (?, ?, ?)",
+        const pickResult = await db.runAsync(
+          "INSERT INTO draft_picks (draft_class_id, overall_pick) VALUES (?, ?)",
           result.lastInsertRowId,
           pick.pick,
+        );
+        await db.runAsync(
+          "INSERT INTO prospects (draft_class_id, draft_pick_id, name) VALUES (?, ?, ?)",
+          result.lastInsertRowId,
+          pickResult.lastInsertRowId,
           pick.player,
         );
       }

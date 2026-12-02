@@ -1,28 +1,13 @@
 import { useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
 
+import { FormHeader } from "@/components/FormHeader";
+import { BODY, CHIPS, FIELD, INPUT, INPUT_FOCUSED, PLACEHOLDER_COLOR } from "@/components/formStyles";
 import type { PlayerInput } from "@/db/players";
 import type { Position } from "@/db/types";
 
 const POSITIONS: Position[] = ["LW", "C", "RW", "LD", "RD", "L/RD", "G"];
 const MAX_NAME_LENGTH = 30;
-
-// Layout spacing as plain styles; some Tailwind layout classes didn't apply on the phone.
-const HEADER = { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8, paddingVertical: 8 } as const;
-const BODY = { alignItems: "center", gap: 28, paddingHorizontal: 20, paddingVertical: 24 } as const;
-const FIELD = { width: "100%", maxWidth: 360, alignItems: "center", gap: 8 } as const;
-const CHIPS = { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 10 } as const;
-const INPUT = {
-  minHeight: 52,
-  borderWidth: 2,
-  borderColor: "#9ca3af",
-  borderRadius: 10,
-  backgroundColor: "#f9fafb",
-  paddingHorizontal: 12,
-  fontSize: 18,
-} as const;
-const INPUT_FOCUSED = { borderColor: "#2563eb", backgroundColor: "#ffffff" } as const;
-const PLACEHOLDER_COLOR = "#9ca3af";
 
 type PlayerFormProps = {
   visible: boolean;
@@ -70,26 +55,7 @@ function FormFields({ title, initial, saving, onSubmit, onCancel }: Omit<PlayerF
 
   return (
     <KeyboardAvoidingView className="flex-1 bg-white" behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={HEADER} className="border-b border-gray-200">
-        <Pressable
-          onPress={onCancel}
-          accessibilityRole="button"
-          className="min-h-12 min-w-20 items-center justify-center rounded-lg px-4 active:bg-gray-100"
-        >
-          <Text className="text-lg text-blue-600">Cancel</Text>
-        </Pressable>
-        <Text className="flex-1 text-center text-lg font-semibold" numberOfLines={1}>
-          {title}
-        </Text>
-        <Pressable
-          onPress={save}
-          disabled={saving}
-          accessibilityRole="button"
-          className="min-h-12 min-w-20 items-center justify-center rounded-lg px-4 active:bg-blue-50"
-        >
-          <Text className={`text-lg font-semibold ${saving ? "text-gray-400" : "text-blue-600"}`}>Save</Text>
-        </Pressable>
-      </View>
+      <FormHeader title={title} saving={saving} onCancel={onCancel} onSave={save} />
 
       <View style={BODY}>
         <View style={FIELD}>

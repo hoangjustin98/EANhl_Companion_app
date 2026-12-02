@@ -63,5 +63,21 @@ export type DraftPick = {
   id: number;
   draftClassId: number;
   overallPick: number;
-  playerName: string;
+  note: string | null;
 };
+
+export type PotentialConfidence = "Low" | "Med" | "High";
+
+/** A drafted or signed player not yet on a team. Details are null for names imported before prospects existed. */
+export type Prospect = {
+  id: number;
+  draftClassId: number;
+  draftPickId: number | null;
+  name: string;
+  position: Position | null;
+  overall: number | null;
+  potential: string | null;
+  confidence: PotentialConfidence | null;
+};
+
+export type DraftClassWithItems = DraftClass & { picks: DraftPick[]; prospects: Prospect[] };
