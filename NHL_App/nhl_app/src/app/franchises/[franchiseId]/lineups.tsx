@@ -442,11 +442,11 @@ function SpecialTeamsView({ units, editing, onPressSpot }: SpecialTeamsViewProps
 
   return (
     <ScrollView contentContainerStyle={SPECIAL_TEAMS_CONTENT}>
-      {powerPlay.length > 0 ? <SectionHeader title="Power play" /> : null}
+      {powerPlay.length > 0 ? <SectionHeader title="Power Play" /> : null}
       {powerPlay.map((unit) => (
         <UnitCard key={unit.id} unit={unit} onPressSpot={editing ? spotSheet(unit) : undefined} />
       ))}
-      {penaltyKill.length > 0 ? <SectionHeader title="Penalty kill" /> : null}
+      {penaltyKill.length > 0 ? <SectionHeader title="Penalty Kill" /> : null}
       {penaltyKill.map((unit) => (
         <UnitCard key={unit.id} unit={unit} onPressSpot={editing ? spotSheet(unit) : undefined} />
       ))}
