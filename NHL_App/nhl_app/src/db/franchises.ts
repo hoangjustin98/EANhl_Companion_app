@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
-import type { Franchise } from "./types";
+import type { Franchise, LeagueSize } from "./types";
 
 const FRANCHISE_COLUMNS = `
   id,
@@ -18,4 +18,8 @@ export function listFranchises(db: SQLiteDatabase): Promise<Franchise[]> {
 
 export function getFranchise(db: SQLiteDatabase, id: number): Promise<Franchise | null> {
   return db.getFirstAsync<Franchise>(`SELECT ${FRANCHISE_COLUMNS} FROM franchises WHERE id = ?`, id);
+}
+
+export async function setLeagueSize(db: SQLiteDatabase, id: number, leagueSize: LeagueSize): Promise<void> {
+  await db.runAsync("UPDATE franchises SET league_size = ? WHERE id = ?", leagueSize, id);
 }

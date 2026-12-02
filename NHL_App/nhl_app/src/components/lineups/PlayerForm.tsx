@@ -1,28 +1,12 @@
 import { useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
 
+import { BODY, CHIPS, FIELD, HEADER, INPUT, INPUT_FOCUSED, PLACEHOLDER_COLOR } from "@/components/formStyles";
 import type { PlayerInput } from "@/db/players";
 import type { Position } from "@/db/types";
 
 const POSITIONS: Position[] = ["LW", "C", "RW", "LD", "RD", "L/RD", "G"];
 const MAX_NAME_LENGTH = 30;
-
-// Layout spacing as plain styles; some Tailwind layout classes didn't apply on the phone.
-const HEADER = { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8, paddingVertical: 8 } as const;
-const BODY = { alignItems: "center", gap: 28, paddingHorizontal: 20, paddingVertical: 24 } as const;
-const FIELD = { width: "100%", maxWidth: 360, alignItems: "center", gap: 8 } as const;
-const CHIPS = { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 10 } as const;
-const INPUT = {
-  minHeight: 52,
-  borderWidth: 2,
-  borderColor: "#9ca3af",
-  borderRadius: 10,
-  backgroundColor: "#f9fafb",
-  paddingHorizontal: 12,
-  fontSize: 18,
-} as const;
-const INPUT_FOCUSED = { borderColor: "#2563eb", backgroundColor: "#ffffff" } as const;
-const PLACEHOLDER_COLOR = "#9ca3af";
 
 type PlayerFormProps = {
   visible: boolean;
