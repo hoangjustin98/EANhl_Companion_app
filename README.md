@@ -30,3 +30,64 @@ Or Players can be grouped by their role.
 4 players and players are given positions
 
 ---
+
+## What the app does
+
+**Hockey Companion** is a phone app for keeping track of an EA NHL franchise outside the game. Everything is saved on the phone; there are no accounts and nothing is sent to a server.
+
+### Franchises
+
+- Keep as many franchises (saves) as you like, each with a team name, optional city and league size (32 teams, or 33 if you created a custom team).
+- Give each franchise team colours: pick from preset colour pairs or choose your own. The franchise's header, buttons and highlights use them.
+- A notes panel in each franchise's header holds anything else you want to remember, like re-signings or trade ideas.
+
+### Lineups
+
+- Separate NHL and AHL teams, each viewed by **Lines** or by **Special teams**.
+- Lines: 4 forward lines (LW–C–RW), 3 defense pairs (LD–RD), a starter and backup goalie, and extras under each group. New franchises start with empty slots ready to fill.
+- Special teams: 2 power play units of 5 and 2 four-man power play units, plus 3 penalty kill units of 4 and 3 three-man penalty kill units, each with set spots.
+- Edit mode: tap a slot to fill it or swap players, add, edit or release players, and send players down to the AHL or call them up.
+
+### Drafts
+
+- A pick calculator that turns an overall pick (e.g. #87) into its round and pick in that round, and back, for 32- or 33-team leagues.
+- Draft classes with your picks and the prospects you're watching. Prospects can be linked to a pick, and signing a prospect adds them to your team.
+
+### Scouting
+
+- Up to 20 scouts, each assigned to a scouting region with an A+ to D- grade for every region.
+- A checklist of scouting reminders by in-game date, with the next unchecked one highlighted and a final deadline marked. Starting a new season clears the checks.
+
+### Built with
+
+Expo and React Native with TypeScript, Expo Router for navigation, NativeWind for styling, and SQLite on the device for storage.
+
+---
+
+## Installing the app (Android)
+
+The app is called **Hockey Companion**. It isn't on the Play Store; it's installed from an APK built with EAS Build. Builds live in the owner's Expo account, so you need to be signed in to download one.
+
+### Download the latest build
+
+1. On your phone, sign in at [expo.dev](https://expo.dev) and open the **hockey-companion** project.
+2. Go to **Builds** and open the newest Android build.
+3. Tap **Install** (or scan the build's QR code from another screen) to download the `.apk`.
+4. Open the downloaded file and allow installing from this source when Android asks. Android warns that the app didn't come from the Play Store; accept it to finish installing.
+
+### Make a new build
+
+From `NHL_App/nhl_app`:
+
+```
+npx eas-cli@latest login
+npx eas-cli@latest build -p android --profile preview
+```
+
+The build runs in Expo's cloud. When it finishes, it prints a link and QR code for the new APK, and the build also appears in the project's **Builds** list.
+
+### Updating
+
+Install the new APK over the existing app. **Don't uninstall first**: uninstalling deletes your saved franchises. Your data is kept as long as the package ID (`com.hoangjustin98.hockeycompanion`) and the Expo signing key stay the same.
+
+---
