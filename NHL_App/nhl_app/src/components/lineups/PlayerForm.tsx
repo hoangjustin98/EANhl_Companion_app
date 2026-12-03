@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Text, TextInput, View } from "react-native";
 
+import { Chip } from "@/components/Chip";
 import { FormHeader } from "@/components/FormHeader";
 import { BODY, CHIPS, FIELD, INPUT, INPUT_FOCUSED, PLACEHOLDER_COLOR } from "@/components/formStyles";
 import type { PlayerInput } from "@/db/players";
@@ -54,12 +55,12 @@ function FormFields({ title, initial, saving, onSubmit, onCancel }: Omit<PlayerF
   };
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-white" behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView className="flex-1 bg-surface" behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <FormHeader title={title} saving={saving} onCancel={onCancel} onSave={save} />
 
       <View style={BODY}>
         <View style={FIELD}>
-          <Text className="text-base font-medium text-gray-600">Name</Text>
+          <Text className="text-base font-semibold text-muted">Name</Text>
           <TextInput
             value={name}
             onChangeText={setName}
@@ -74,35 +75,20 @@ function FormFields({ title, initial, saving, onSubmit, onCancel }: Omit<PlayerF
             onBlur={() => setFocused(null)}
             style={[INPUT, { width: "100%" }, focused === "name" && INPUT_FOCUSED]}
           />
-          {showErrors && nameError ? <Text className="text-sm text-red-600">{nameError}</Text> : null}
+          {showErrors && nameError ? <Text className="text-sm text-danger">{nameError}</Text> : null}
         </View>
 
         <View style={FIELD}>
-          <Text className="text-base font-medium text-gray-600">Position</Text>
+          <Text className="text-base font-semibold text-muted">Position</Text>
           <View style={CHIPS}>
-            {POSITIONS.map((option) => {
-              const selected = option === position;
-              return (
-                <Pressable
-                  key={option}
-                  onPress={() => setPosition(option)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  className={`min-h-12 min-w-16 items-center justify-center rounded-full border px-4 ${
-                    selected ? "border-blue-600 bg-blue-600" : "border-gray-300 active:bg-gray-100"
-                  }`}
-                >
-                  <Text className={`text-lg ${selected ? "font-semibold text-white" : "text-gray-700"}`}>
-                    {option}
-                  </Text>
-                </Pressable>
-              );
-            })}
+            {POSITIONS.map((option) => (
+              <Chip key={option} label={option} selected={option === position} onPress={() => setPosition(option)} />
+            ))}
           </View>
         </View>
 
         <View style={FIELD}>
-          <Text className="text-base font-medium text-gray-600">Overall</Text>
+          <Text className="text-base font-semibold text-muted">Overall</Text>
           <TextInput
             value={overallText}
             onChangeText={setOverallText}
@@ -115,7 +101,7 @@ function FormFields({ title, initial, saving, onSubmit, onCancel }: Omit<PlayerF
             onBlur={() => setFocused(null)}
             style={[INPUT, { width: 120 }, focused === "overall" && INPUT_FOCUSED]}
           />
-          {showErrors && overallError ? <Text className="text-sm text-red-600">{overallError}</Text> : null}
+          {showErrors && overallError ? <Text className="text-sm text-danger">{overallError}</Text> : null}
         </View>
       </View>
     </KeyboardAvoidingView>

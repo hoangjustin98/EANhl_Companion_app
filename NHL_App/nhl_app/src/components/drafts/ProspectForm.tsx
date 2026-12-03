@@ -83,14 +83,14 @@ function ProspectFields({
   };
 
   const error = (message: string | null) =>
-    showErrors && message ? <Text className="text-sm text-red-600">{message}</Text> : null;
+    showErrors && message ? <Text className="text-sm text-danger">{message}</Text> : null;
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-white" behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView className="flex-1 bg-surface" behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <FormHeader title={title} saving={saving} onCancel={onCancel} onSave={save} />
       <ScrollView contentContainerStyle={BODY} keyboardShouldPersistTaps="handled">
         <View style={FIELD}>
-          <Text className="text-base font-medium text-gray-600">Name</Text>
+          <Text className="text-base font-semibold text-muted">Name</Text>
           <TextInput
             value={name}
             onChangeText={setName}
@@ -109,7 +109,7 @@ function ProspectFields({
         </View>
 
         <View style={FIELD}>
-          <Text className="text-base font-medium text-gray-600">Position</Text>
+          <Text className="text-base font-semibold text-muted">Position</Text>
           <View style={CHIPS}>
             {POSITIONS.map((option) => (
               <Chip key={option} label={option} selected={option === position} onPress={() => choosePosition(option)} />
@@ -119,7 +119,7 @@ function ProspectFields({
         </View>
 
         <View style={FIELD}>
-          <Text className="text-base font-medium text-gray-600">Overall</Text>
+          <Text className="text-base font-semibold text-muted">Overall</Text>
           <TextInput
             value={overallText}
             onChangeText={setOverallText}
@@ -136,9 +136,9 @@ function ProspectFields({
         </View>
 
         <View style={FIELD}>
-          <Text className="text-base font-medium text-gray-600">Potential</Text>
+          <Text className="text-base font-semibold text-muted">Potential</Text>
           {position === null ? (
-            <Text className="text-base text-gray-500">Choose a position first</Text>
+            <Text className="text-base text-faint">Choose a position first</Text>
           ) : (
             <View style={CHIPS}>
               {potentials.map((option) => (
@@ -150,7 +150,7 @@ function ProspectFields({
         </View>
 
         <View style={FIELD}>
-          <Text className="text-base font-medium text-gray-600">Confidence (optional)</Text>
+          <Text className="text-base font-semibold text-muted">Confidence (optional)</Text>
           <View style={CHIPS}>
             {CONFIDENCES.map((option) => (
               <Chip
@@ -164,7 +164,7 @@ function ProspectFields({
         </View>
 
         <View style={FIELD}>
-          <Text className="text-base font-medium text-gray-600">Pick</Text>
+          <Text className="text-base font-semibold text-muted">Pick</Text>
           <View style={CHIPS}>
             <Chip label="No pick" selected={pickId === null} onPress={() => setPickId(null)} />
             {openPicks.map((pick) => (

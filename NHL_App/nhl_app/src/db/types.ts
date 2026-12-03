@@ -19,6 +19,8 @@ export type Franchise = {
   city: string | null;
   leagueSize: LeagueSize;
   notes: string;
+  primaryColor: string;
+  secondaryColor: string | null;
   createdAt: string;
 };
 

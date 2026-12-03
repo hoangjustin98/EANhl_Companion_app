@@ -39,11 +39,11 @@ function ClassFields({ title, initialLabel, saving, onSubmit, onCancel }: Omit<C
   };
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-white" behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView className="flex-1 bg-surface" behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <FormHeader title={title} saving={saving} onCancel={onCancel} onSave={save} />
       <View style={BODY}>
         <View style={FIELD}>
-          <Text className="text-base font-medium text-gray-600">Class name</Text>
+          <Text className="text-base font-semibold text-muted">Class name</Text>
           <TextInput
             value={label}
             onChangeText={setLabel}
@@ -59,7 +59,7 @@ function ClassFields({ title, initialLabel, saving, onSubmit, onCancel }: Omit<C
             onSubmitEditing={save}
             style={[INPUT, { width: "100%" }, focused && INPUT_FOCUSED]}
           />
-          {showError && trimmed === "" ? <Text className="text-sm text-red-600">Enter a name</Text> : null}
+          {showError && trimmed === "" ? <Text className="text-sm text-danger">Enter a name</Text> : null}
         </View>
       </View>
     </KeyboardAvoidingView>

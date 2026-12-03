@@ -265,6 +265,12 @@ export const MIGRATIONS: string[] = [
   `
   ALTER TABLE franchises ADD COLUMN notes TEXT NOT NULL DEFAULT '';
   `,
+  `
+  ALTER TABLE franchises ADD COLUMN primary_color TEXT NOT NULL DEFAULT '#2563EB'
+    CHECK (primary_color GLOB '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]');
+  ALTER TABLE franchises ADD COLUMN secondary_color TEXT
+    CHECK (secondary_color GLOB '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]');
+  `,
 ];
 
 export async function migrateDb(db: SQLiteDatabase): Promise<void> {

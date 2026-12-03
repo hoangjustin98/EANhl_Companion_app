@@ -57,11 +57,11 @@ function PickFields({ title, initial, leagueSize, takenPicks, saving, onSubmit, 
   };
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-white" behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView className="flex-1 bg-surface" behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <FormHeader title={title} saving={saving} onCancel={onCancel} onSave={save} />
       <View style={BODY}>
         <View style={FIELD}>
-          <Text className="text-base font-medium text-gray-600">Overall pick</Text>
+          <Text className="text-base font-semibold text-muted">Overall pick</Text>
           <TextInput
             value={pickText}
             onChangeText={setPickText}
@@ -76,15 +76,15 @@ function PickFields({ title, initial, leagueSize, takenPicks, saving, onSubmit, 
             style={[INPUT, { width: 120 }, focused === "pick" && INPUT_FOCUSED]}
           />
           {roundPick ? (
-            <Text className="text-base text-gray-600">
+            <Text className="text-base text-muted">
               Round {roundPick.round}, Pick {roundPick.pick}
             </Text>
           ) : null}
-          {showErrors && pickError ? <Text className="text-sm text-red-600">{pickError}</Text> : null}
+          {showErrors && pickError ? <Text className="text-sm text-danger">{pickError}</Text> : null}
         </View>
 
         <View style={FIELD}>
-          <Text className="text-base font-medium text-gray-600">Note (optional)</Text>
+          <Text className="text-base font-semibold text-muted">Note (optional)</Text>
           <TextInput
             value={note}
             onChangeText={setNote}

@@ -1,18 +1,20 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { Button } from "@/components/Button";
 import { INPUT, INPUT_FOCUSED, PLACEHOLDER_COLOR } from "@/components/formStyles";
+import { COLORS } from "@/lib/theme";
 
 const MAX_NOTES_LENGTH = 2000;
 
 // Plain styles: some Tailwind layout classes didn't apply on the phone.
-const BACKDROP = [StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.3)" }];
+const BACKDROP = [StyleSheet.absoluteFill, { backgroundColor: "rgba(15,23,42,0.4)" }];
 const PANEL = {
   gap: 12,
   padding: 16,
-  backgroundColor: "#ffffff",
-  borderBottomLeftRadius: 16,
-  borderBottomRightRadius: 16,
+  backgroundColor: COLORS.surface,
+  borderBottomLeftRadius: 20,
+  borderBottomRightRadius: 20,
 } as const;
 const TEXT_BOX = { height: 200, paddingVertical: 10, fontSize: 16, textAlignVertical: "top" } as const;
 const BUTTONS = { flexDirection: "row", justifyContent: "flex-end", gap: 8 } as const;
@@ -33,7 +35,7 @@ export function NotesPanel({ notes, saving, onSave, onClose }: NotesPanelProps) 
     <View style={StyleSheet.absoluteFill}>
       <Pressable style={BACKDROP} onPress={onClose} accessibilityLabel="Close notes" />
       <View style={PANEL}>
-        <Text className="text-lg font-semibold">Notes</Text>
+        <Text className="text-lg font-bold text-fg">Notes</Text>
         <TextInput
           value={text}
           onChangeText={setText}
@@ -47,21 +49,8 @@ export function NotesPanel({ notes, saving, onSave, onClose }: NotesPanelProps) 
           style={[INPUT, TEXT_BOX, focused && INPUT_FOCUSED]}
         />
         <View style={BUTTONS}>
-          <Pressable
-            onPress={onClose}
-            accessibilityRole="button"
-            className="min-h-12 min-w-20 items-center justify-center rounded-lg px-4 active:bg-gray-100"
-          >
-            <Text className="text-lg text-blue-600">Cancel</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => onSave(text)}
-            disabled={saving}
-            accessibilityRole="button"
-            className="min-h-12 min-w-20 items-center justify-center rounded-lg bg-blue-600 px-4 active:bg-blue-700"
-          >
-            <Text className="text-lg font-semibold text-white">Save</Text>
-          </Pressable>
+          <Button label="Cancel" variant="ghost" onPress={onClose} />
+          <Button label="Save" onPress={() => onSave(text)} disabled={saving} />
         </View>
       </View>
     </View>

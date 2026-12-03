@@ -1,5 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 
+import { Card } from "@/components/Card";
+import { useTheme } from "@/components/ThemeProvider";
 import type { ScoutingReminder } from "@/db/types";
 import { formatReminderRange } from "@/lib/scouting";
 
@@ -14,21 +16,20 @@ const CHECK_AREA = {
   alignItems: "center",
   justifyContent: "center",
   borderRightWidth: 1,
-  borderRightColor: "#d1d5db",
 } as const;
 const DETAILS = { flex: 1, gap: 2, paddingHorizontal: 14, paddingVertical: 12 } as const;
-const BADGES = { flexDirection: "row", gap: 8 } as const;
+const BADGES = { flexDirection: "row", gap: 8, marginTop: 4 } as const;
+const BADGE = { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 } as const;
+const BADGE_TEXT = { fontSize: 11, fontWeight: "800", letterSpacing: 0.8, textTransform: "uppercase" } as const;
 const BOX = {
   width: 30,
   height: 30,
-  borderRadius: 6,
+  borderRadius: 8,
   borderWidth: 2,
   alignItems: "center",
   justifyContent: "center",
 } as const;
-const BOX_EMPTY = { borderColor: "#6b7280", backgroundColor: "#ffffff" } as const;
-const BOX_CHECKED = { borderColor: "#2563eb", backgroundColor: "#2563eb" } as const;
-const TICK = { color: "#ffffff", fontSize: 18, fontWeight: "700", lineHeight: 22 } as const;
+const TICK = { fontSize: 18, fontWeight: "700", lineHeight: 22 } as const;
 
 type ReminderRowProps = {
   reminder: ScoutingReminder;
@@ -39,43 +40,58 @@ type ReminderRowProps = {
 
 /** A reminder with its own check box column on the left; the rest of the row opens its actions. */
 export function ReminderRow({ reminder, isNext, onToggle, onPress }: ReminderRowProps) {
+  const { colors } = useTheme();
   const range = formatReminderRange(reminder.date, reminder.endDate);
   return (
-    <View
-      style={ROW}
-      className={`overflow-hidden rounded-xl border ${isNext ? "border-blue-500" : "border-gray-200"} bg-white`}
-    >
-      <Pressable
-        onPress={onToggle}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: reminder.done }}
-        accessibilityLabel={`${reminder.label}, ${range}`}
-        style={STRETCH}
-      >
-        <View style={[CHECK_AREA, { backgroundColor: reminder.done ? "#eff6ff" : "#f3f4f6" }]}>
-          <View style={[BOX, reminder.done ? BOX_CHECKED : BOX_EMPTY]}>
-            {reminder.done ? <Text style={TICK}>✓</Text> : null}
+    <Card style={isNext && { borderWidth: 2, borderColor: colors.accent }}>
+      <View style={ROW}>
+        <Pressable
+          onPress={onToggle}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: reminder.done }}
+          accessibilityLabel={`${reminder.label}, ${range}`}
+          style={STRETCH}
+        >
+          <View style={[CHECK_AREA, { backgroundColor: colors.raised, borderRightColor: colors.line }]}>
+            <View
+              style={[
+                BOX,
+                reminder.done
+                  ? { borderColor: colors.accent, backgroundColor: colors.accent }
+                  : { borderColor: colors.faint, backgroundColor: colors.surface },
+              ]}
+            >
+              {reminder.done ? <Text style={[TICK, { color: colors.onAccent }]}>✓</Text> : null}
+            </View>
           </View>
-        </View>
-      </Pressable>
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityHint="Edit or delete this reminder"
-        style={DETAILS}
-        className={isNext ? "bg-blue-50 active:bg-blue-100" : "active:bg-gray-100"}
-      >
-        <Text className={`text-base font-semibold ${reminder.done ? "text-gray-400" : "text-gray-900"}`}>{range}</Text>
-        <Text className={`text-base ${reminder.done ? "text-gray-400 line-through" : "text-gray-700"}`} numberOfLines={1}>
-          {reminder.label}
-        </Text>
-        {isNext || reminder.isFinal ? (
-          <View style={BADGES}>
-            {isNext ? <Text className="text-xs font-bold uppercase text-blue-600">Next</Text> : null}
-            {reminder.isFinal ? <Text className="text-xs font-bold uppercase text-red-600">Final</Text> : null}
-          </View>
-        ) : null}
-      </Pressable>
-    </View>
+        </Pressable>
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityHint="Edit or delete this reminder"
+          style={DETAILS}
+          className="active:opacity-60"
+        >
+          <Text className={`text-base font-bold ${reminder.done ? "text-faint" : "text-fg"}`}>{range}</Text>
+          <Text className={`text-base ${reminder.done ? "text-faint line-through" : "text-muted"}`} numberOfLines={1}>
+            {reminder.label}
+          </Text>
+          {isNext || reminder.isFinal ? (
+            <View style={BADGES}>
+              {isNext ? (
+                <View style={[BADGE, { backgroundColor: colors.accent }]}>
+                  <Text style={[BADGE_TEXT, { color: colors.onAccent }]}>Next</Text>
+                </View>
+              ) : null}
+              {reminder.isFinal ? (
+                <View style={[BADGE, { backgroundColor: colors.danger }]}>
+                  <Text style={[BADGE_TEXT, { color: colors.surface }]}>Final</Text>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+        </Pressable>
+      </View>
+    </Card>
   );
 }
