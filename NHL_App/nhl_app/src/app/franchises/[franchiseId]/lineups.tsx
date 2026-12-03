@@ -19,7 +19,7 @@ import {
 } from "@/hooks/usePlayerMutations";
 import { useRoster } from "@/hooks/useRoster";
 import { useSpecialTeams } from "@/hooks/useSpecialTeams";
-import { useClearUnitSpot, useCreateDefaultUnits, useSetUnitSpot } from "@/hooks/useSpecialTeamsMutations";
+import { useClearUnitSpot, useSetUnitSpot } from "@/hooks/useSpecialTeamsMutations";
 import { buildLineup, fitsSlot } from "@/lib/lineup";
 import { isDressed, roleGroup, targetOf, type MoveTarget, type PositionGroup } from "@/lib/lineupMoves";
 import { unitSpots } from "@/lib/specialTeams";
@@ -42,7 +42,6 @@ const GROUP_NAMES: Record<PositionGroup, string> = { F: "forwards", D: "defensem
 const LINES_CONTENT = { gap: 20, padding: 16, paddingTop: 8 } as const;
 const SPECIAL_TEAMS_CONTENT = { gap: 12, padding: 16, paddingTop: 8 } as const;
 const EDIT_CONTROLS = { alignItems: "center", gap: 12 } as const;
-const SETUP_BUTTON = { alignItems: "center", paddingBottom: 48 } as const;
 
 const NEW_PLAYER: PlayerInput = { name: "", position: "C", overall: 0 };
 
@@ -83,7 +82,6 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
   const transferPlayer = useTransferPlayer(franchiseId);
   const setUnitSpot = useSetUnitSpot(franchiseId);
   const clearUnitSpot = useClearUnitSpot(franchiseId);
-  const createDefaultUnits = useCreateDefaultUnits(franchiseId);
 
   const query = view === "lines" ? players : units;
   const teamPlayers = players.data ?? [];
@@ -221,27 +219,9 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
       ) : query.error ? (
         <StatusView kind="error" message="Couldn't load this lineup." detail={query.error.message} />
       ) : view === "lines" ? (
-        teamPlayers.length > 0 ? (
-          <LinesView players={teamPlayers} editing={editing} onPressSpot={setSheet} />
-        ) : (
-          <StatusView kind="empty" message={`No players on the ${roster} team yet`} />
-        )
-      ) : units.data && units.data.length > 0 ? (
-        <SpecialTeamsView units={units.data} editing={editing} onPressSpot={setSheet} />
+        <LinesView players={teamPlayers} editing={editing} onPressSpot={setSheet} />
       ) : (
-        <View className="flex-1">
-          <StatusView kind="empty" message={`No special teams set for the ${roster} team`} />
-          <View style={SETUP_BUTTON}>
-            <Pressable
-              onPress={() => createDefaultUnits.mutate(roster, { onError: showSaveError })}
-              disabled={createDefaultUnits.isPending}
-              accessibilityRole="button"
-              className="min-h-11 items-center justify-center rounded-lg border border-blue-600 bg-white px-6 active:bg-blue-50"
-            >
-              <Text className="font-semibold text-blue-600">Set up special teams</Text>
-            </Pressable>
-          </View>
-        </View>
+        <SpecialTeamsView units={units.data ?? []} editing={editing} onPressSpot={setSheet} />
       )}
 
       <SlotSheet

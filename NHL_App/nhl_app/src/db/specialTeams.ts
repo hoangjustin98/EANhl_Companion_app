@@ -55,19 +55,18 @@ export async function clearUnitSpot(db: SQLiteDatabase, unitId: number, spot: nu
   await db.runAsync("DELETE FROM unit_players WHERE unit_id = ? AND sort_order = ?", unitId, spot);
 }
 
-export async function createDefaultUnits(db: SQLiteDatabase, franchiseId: number, roster: Roster): Promise<void> {
-  await db.withTransactionAsync(async () => {
-    const orderInKind = { PP: 0, PK: 0 };
-    for (const unit of DEFAULT_UNITS) {
-      await db.runAsync(
-        "INSERT INTO special_teams_units (franchise_id, roster, kind, strength, name, sort_order) VALUES (?, ?, ?, ?, ?, ?)",
-        franchiseId,
-        roster,
-        unit.kind,
-        unit.strength,
-        unit.name,
-        orderInKind[unit.kind]++,
-      );
-    }
-  });
+/** Adds the 10 standard units to one team. Call inside the caller's transaction. */
+export async function insertDefaultUnits(db: SQLiteDatabase, franchiseId: number, roster: Roster): Promise<void> {
+  const orderInKind = { PP: 0, PK: 0 };
+  for (const unit of DEFAULT_UNITS) {
+    await db.runAsync(
+      "INSERT INTO special_teams_units (franchise_id, roster, kind, strength, name, sort_order) VALUES (?, ?, ?, ?, ?, ?)",
+      franchiseId,
+      roster,
+      unit.kind,
+      unit.strength,
+      unit.name,
+      orderInKind[unit.kind]++,
+    );
+  }
 }

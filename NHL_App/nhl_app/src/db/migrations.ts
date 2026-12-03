@@ -239,6 +239,32 @@ export const MIGRATIONS: string[] = [
   `
   ALTER TABLE scouting_reminders ADD COLUMN end_date TEXT CHECK (end_date IS NULL OR end_date GLOB '[0-1][0-9]-[0-3][0-9]');
   `,
+  // Every team now always has the standard units; this gives them to existing teams that have none.
+  // The list is frozen here as of this version, rather than read from DEFAULT_UNITS.
+  `
+  INSERT INTO special_teams_units (franchise_id, roster, kind, strength, name, sort_order)
+  SELECT f.id, r.roster, d.kind, d.strength, d.name, d.sort_order
+  FROM franchises f
+  CROSS JOIN (SELECT 'NHL' AS roster UNION ALL SELECT 'AHL') r
+  CROSS JOIN (
+    SELECT 'PP' AS kind, '5on4' AS strength, 'PP1' AS name, 0 AS sort_order
+    UNION ALL SELECT 'PP', '5on4', 'PP2', 1
+    UNION ALL SELECT 'PP', '4on4', '4M PP1', 2
+    UNION ALL SELECT 'PP', '4on4', '4M PP2', 3
+    UNION ALL SELECT 'PK', '4on5', 'PK1', 0
+    UNION ALL SELECT 'PK', '4on5', 'PK2', 1
+    UNION ALL SELECT 'PK', '4on5', 'PK3', 2
+    UNION ALL SELECT 'PK', '3on5', '3M PK1', 3
+    UNION ALL SELECT 'PK', '3on5', '3M PK2', 4
+    UNION ALL SELECT 'PK', '3on5', '3M PK3', 5
+  ) d
+  WHERE NOT EXISTS (
+    SELECT 1 FROM special_teams_units u WHERE u.franchise_id = f.id AND u.roster = r.roster
+  );
+  `,
+  `
+  ALTER TABLE franchises ADD COLUMN notes TEXT NOT NULL DEFAULT '';
+  `,
 ];
 
 export async function migrateDb(db: SQLiteDatabase): Promise<void> {
