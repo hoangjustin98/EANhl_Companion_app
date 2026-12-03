@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
 import sample from "./seed/reginaAliens.json";
+import { insertDefaultUnits } from "./specialTeams";
 import type { LineupSlot, PlayerRole, Position, Roster, UnitKind, UnitStrength } from "./types";
 
 // The notes export calls 4M power plays "4on3"; the app stores them as 4on4.
@@ -96,6 +97,13 @@ export async function seedSampleFranchise(db: SQLiteDatabase): Promise<void> {
             playerIndex,
           );
         }
+      }
+    }
+
+    // The notes only have NHL units, so any team without units gets the standard set.
+    for (const roster of ["NHL", "AHL"] as const) {
+      if (!unitGroups.some(([, units]) => units.some((u) => players.get(u.playerIds[0] ?? "")?.roster === roster))) {
+        await insertDefaultUnits(db, franchiseId, roster);
       }
     }
 

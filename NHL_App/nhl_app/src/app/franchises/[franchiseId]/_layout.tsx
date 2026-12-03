@@ -1,11 +1,23 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Stack, Tabs } from "expo-router";
-import type { ComponentProps } from "react";
-import type { ColorValue } from "react-native";
+import { useState, type ComponentProps } from "react";
+import { Alert, Pressable, type ColorValue } from "react-native";
 
+import { NotesPanel } from "@/components/franchises/NotesPanel";
 import { StatusView } from "@/components/StatusView";
 import { useFranchise } from "@/hooks/useFranchise";
 import { useFranchiseIdParam } from "@/hooks/useFranchiseIdParam";
+import { useSetFranchiseNotes } from "@/hooks/useFranchiseMutations";
+
+// Plain styles: some Tailwind layout classes didn't apply on the phone.
+const NOTES_BUTTON = {
+  flexDirection: "row",
+  alignItems: "center",
+  gap: 4,
+  paddingVertical: 8,
+  paddingHorizontal: 8,
+  marginRight: 8,
+} as const;
 
 function TabIcon(props: {
   name: ComponentProps<typeof Ionicons>["name"];
@@ -27,6 +39,8 @@ export default function FranchiseLayout() {
 
 function FranchiseTabs({ franchiseId }: { franchiseId: number }) {
   const { data: franchise, isPending, error } = useFranchise(franchiseId);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const setNotes = useSetFranchiseNotes(franchiseId);
 
   if (isPending) {
     return <StatusView kind="loading" />;
@@ -38,9 +52,32 @@ function FranchiseTabs({ franchiseId }: { franchiseId: number }) {
     return <StatusView kind="empty" message="Franchise not found" />;
   }
 
+  const hasNotes = franchise.notes.trim() !== "";
+  const saveNotes = (text: string) =>
+    setNotes.mutate(text, {
+      onSuccess: () => setNotesOpen(false),
+      onError: (e) => Alert.alert("Couldn't save the change.", e.message),
+    });
+
   return (
     <>
-      <Stack.Screen options={{ title: franchise.name }} />
+      <Stack.Screen
+        options={{
+          title: franchise.name,
+          headerRight: () => (
+            <Pressable
+              onPress={() => setNotesOpen(!notesOpen)}
+              accessibilityRole="button"
+              accessibilityLabel="Franchise notes"
+              accessibilityState={{ expanded: notesOpen }}
+              style={NOTES_BUTTON}
+            >
+              <Ionicons name={hasNotes ? "document-text" : "document-text-outline"} size={20} color="#2563eb" />
+              <Ionicons name={notesOpen ? "chevron-up" : "chevron-down"} size={16} color="#2563eb" />
+            </Pressable>
+          ),
+        }}
+      />
       <Tabs screenOptions={{ headerShown: false }}>
         <Tabs.Screen
           name="lineups"
@@ -64,6 +101,14 @@ function FranchiseTabs({ franchiseId }: { franchiseId: number }) {
           }}
         />
       </Tabs>
+      {notesOpen ? (
+        <NotesPanel
+          notes={franchise.notes}
+          saving={setNotes.isPending}
+          onSave={saveNotes}
+          onClose={() => setNotesOpen(false)}
+        />
+      ) : null}
     </>
   );
 }
