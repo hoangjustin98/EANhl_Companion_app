@@ -4,14 +4,14 @@ export const MAX_SCOUTS = 20;
 
 export const SCOUT_GRADES: readonly ScoutGrade[] = ["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "D-"];
 
-/** The game's scouting regions and the areas a scout can be assigned to in each. */
+/** The game's scouting regions and the areas a scout can be assigned to in each, in the game's menu order. */
 export const SCOUTING_REGIONS: readonly { region: string; areas: readonly string[] }[] = [
-  { region: "CHL", areas: ["WHL", "OHL", "QMJHL"] },
-  { region: "USA", areas: ["West", "Central", "East"] },
-  { region: "Europe", areas: ["DEL", "Extraliga", "NLA", "ICE"] },
-  { region: "Nordic", areas: ["Allsvenskan", "SHL", "Liiga"] },
-  { region: "Russia", areas: ["Russia"] },
   { region: "Rest of the World", areas: ["Rest of the World"] },
+  { region: "Russia", areas: ["Russia"] },
+  { region: "Nordic", areas: ["Allsvenskan", "Liiga", "SHL"] },
+  { region: "Europe", areas: ["ICE", "Extraliga", "NLA", "DEL"] },
+  { region: "USA", areas: ["East", "Central", "West"] },
+  { region: "CHL", areas: ["QMJHL", "OHL", "WHL"] },
 ];
 
 export const SCOUTING_AREAS: readonly string[] = SCOUTING_REGIONS.flatMap((r) => r.areas);
