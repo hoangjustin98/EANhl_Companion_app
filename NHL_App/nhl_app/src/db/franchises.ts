@@ -9,6 +9,8 @@ const FRANCHISE_COLUMNS = `
   city,
   league_size AS leagueSize,
   notes,
+  primary_color AS primaryColor,
+  secondary_color AS secondaryColor,
   created_at AS createdAt
 `;
 
@@ -22,17 +24,25 @@ export function getFranchise(db: SQLiteDatabase, id: number): Promise<Franchise 
   return db.getFirstAsync<Franchise>(`SELECT ${FRANCHISE_COLUMNS} FROM franchises WHERE id = ?`, id);
 }
 
-export type FranchiseInput = { name: string; city: string | null; leagueSize: LeagueSize };
+export type FranchiseInput = {
+  name: string;
+  city: string | null;
+  leagueSize: LeagueSize;
+  primaryColor: string;
+  secondaryColor: string | null;
+};
 
 /** Every team starts with the standard special-teams units so its PP/PK view is never empty. */
 export async function createFranchise(db: SQLiteDatabase, input: FranchiseInput): Promise<number> {
   let franchiseId = 0;
   await db.withTransactionAsync(async () => {
     const result = await db.runAsync(
-      "INSERT INTO franchises (name, city, league_size) VALUES (?, ?, ?)",
+      "INSERT INTO franchises (name, city, league_size, primary_color, secondary_color) VALUES (?, ?, ?, ?, ?)",
       input.name,
       input.city,
       input.leagueSize,
+      input.primaryColor,
+      input.secondaryColor,
     );
     franchiseId = result.lastInsertRowId;
     await insertDefaultUnits(db, franchiseId, "NHL");
@@ -43,10 +53,12 @@ export async function createFranchise(db: SQLiteDatabase, input: FranchiseInput)
 
 export async function updateFranchise(db: SQLiteDatabase, id: number, input: FranchiseInput): Promise<void> {
   await db.runAsync(
-    "UPDATE franchises SET name = ?, city = ?, league_size = ? WHERE id = ?",
+    "UPDATE franchises SET name = ?, city = ?, league_size = ?, primary_color = ?, secondary_color = ? WHERE id = ?",
     input.name,
     input.city,
     input.leagueSize,
+    input.primaryColor,
+    input.secondaryColor,
     id,
   );
 }

@@ -1,5 +1,6 @@
 import { Text, View } from "react-native";
 
+import { Card } from "@/components/Card";
 import type { Player } from "@/db/types";
 
 import { PlayerSlot } from "./PlayerSlot";
@@ -12,20 +13,28 @@ type LineCardProps = {
   onPressSlot?: (index: number) => void;
 };
 
+// Plain styles: some Tailwind layout classes didn't apply on the phone.
+const BODY = { paddingHorizontal: 16, paddingVertical: 14 } as const;
+const TITLE = { fontSize: 12, fontWeight: "800", letterSpacing: 1.2, textTransform: "uppercase", textAlign: "center" } as const;
+
 export function LineCard({ title, slots, onPressSlot }: LineCardProps) {
   const editable = onPressSlot !== undefined;
   return (
-    <View className={`rounded-xl border border-gray-200 bg-white px-5 py-4 ${editable ? "gap-4" : "gap-3"}`}>
-      <Text className="text-center text-sm font-semibold text-gray-700">{title}</Text>
-      <View className={`flex-row ${editable ? "gap-3" : "gap-2"}`}>
-        {slots.map((slot, index) => (
-          <PlayerSlot
-            key={`${slot.label}-${index}`}
-            {...slot}
-            onPress={editable ? () => onPressSlot(index) : undefined}
-          />
-        ))}
+    <Card>
+      <View style={[BODY, { gap: editable ? 14 : 10 }]}>
+        <Text style={TITLE} className="text-muted">
+          {title}
+        </Text>
+        <View style={{ flexDirection: "row", gap: editable ? 10 : 8 }}>
+          {slots.map((slot, index) => (
+            <PlayerSlot
+              key={`${slot.label}-${index}`}
+              {...slot}
+              onPress={editable ? () => onPressSlot(index) : undefined}
+            />
+          ))}
+        </View>
       </View>
-    </View>
+    </Card>
   );
 }

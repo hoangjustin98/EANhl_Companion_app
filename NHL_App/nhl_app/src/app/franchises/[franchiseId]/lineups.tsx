@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, ScrollView, View } from "react-native";
 
+import { Button } from "@/components/Button";
+import { SectionHeader } from "@/components/Card";
 import { LineCard, type LineCardSlot } from "@/components/lineups/LineCard";
 import { PlayerForm } from "@/components/lineups/PlayerForm";
 import { SlotSheet, type SheetActionItem, type SheetCandidate } from "@/components/lineups/SlotSheet";
@@ -41,7 +43,7 @@ const GROUP_NAMES: Record<PositionGroup, string> = { F: "forwards", D: "defensem
 // Plain styles: the contentContainerClassName spacing didn't show on the phone.
 const LINES_CONTENT = { gap: 20, padding: 16, paddingTop: 8 } as const;
 const SPECIAL_TEAMS_CONTENT = { gap: 12, padding: 16, paddingTop: 8 } as const;
-const EDIT_CONTROLS = { alignItems: "center", gap: 12 } as const;
+const EDIT_CONTROLS = { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 12 } as const;
 
 const NEW_PLAYER: PlayerInput = { name: "", position: "C", overall: 0 };
 
@@ -193,24 +195,19 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
   };
 
   return (
-    <View className="flex-1 bg-gray-50">
+    <View className="flex-1 bg-bg">
       <View className="gap-2 p-4 pb-2">
         <SegmentedControl options={ROSTER_OPTIONS} value={roster} onChange={setRoster} />
         <SegmentedControl options={VIEW_OPTIONS} value={view} onChange={changeView} />
         <View style={EDIT_CONTROLS}>
-          <Pressable
+          <Button
+            label={editing ? "Done" : "Edit"}
+            variant={editing ? "primary" : "outline"}
             onPress={() => setEditing(!editing)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: editing }}
-            className={`min-h-12 items-center justify-center rounded-lg border border-blue-600 px-10 ${
-              editing ? "bg-blue-600" : "bg-white active:bg-blue-50"
-            }`}
-          >
-            <Text className={`text-lg font-semibold ${editing ? "text-white" : "text-blue-600"}`}>
-              {editing ? "Done" : "Edit"}
-            </Text>
-          </Pressable>
-          {editing && view === "lines" ? <AddPlayerButton onPress={() => setForm({ mode: "add" })} /> : null}
+          />
+          {editing && view === "lines" ? (
+            <Button label="+ Add player" variant="outline" onPress={() => setForm({ mode: "add" })} />
+          ) : null}
         </View>
       </View>
 
@@ -387,18 +384,6 @@ function ExtrasCard({ players, editing, onPress }: ExtrasCardProps) {
   );
 }
 
-function AddPlayerButton({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      className="min-h-11 items-center justify-center rounded-lg border border-blue-600 bg-white px-6 active:bg-blue-50"
-    >
-      <Text className="font-semibold text-blue-600">+ Add player</Text>
-    </Pressable>
-  );
-}
-
 type SpecialTeamsViewProps = {
   units: UnitWithPlayers[];
   editing: boolean;
@@ -432,8 +417,4 @@ function SpecialTeamsView({ units, editing, onPressSpot }: SpecialTeamsViewProps
       ))}
     </ScrollView>
   );
-}
-
-function SectionHeader({ title }: { title: string }) {
-  return <Text className="mt-2 text-center text-xs font-bold uppercase tracking-wide text-gray-500">{title}</Text>;
 }

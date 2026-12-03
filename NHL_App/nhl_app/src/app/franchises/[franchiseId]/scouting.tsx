@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 
+import { Button } from "@/components/Button";
 import { SlotSheet, type SheetActionItem } from "@/components/lineups/SlotSheet";
 import { RegionCard } from "@/components/scouting/RegionCard";
 import { ReminderForm } from "@/components/scouting/ReminderForm";
@@ -31,11 +32,20 @@ import {
   SCOUTING_AREAS,
   SCOUTING_REGIONS,
 } from "@/lib/scouting";
+import { COLORS } from "@/lib/theme";
 
 // Plain styles: the contentContainerClassName spacing didn't show on the phone.
 const CONTENT = { gap: 16, padding: 16, paddingTop: 8, paddingBottom: 48 } as const;
 const SECTION = { gap: 10 } as const;
 const HEADER = { alignItems: "center", gap: 8 } as const;
+const NEUTRAL_BUTTON = {
+  minHeight: 48,
+  alignItems: "center",
+  justifyContent: "center",
+  borderRadius: 12,
+  borderWidth: 1.5,
+  borderColor: COLORS.line,
+} as const;
 
 type SheetState =
   | { kind: "scout"; scout: Scout }
@@ -191,23 +201,18 @@ function ScoutingView({ franchiseId, data }: { franchiseId: number; data: Scouti
 
   return (
     <>
-      <ScrollView className="flex-1 bg-gray-50" contentContainerStyle={CONTENT}>
+      <ScrollView className="flex-1 bg-bg" contentContainerStyle={CONTENT}>
         <View style={HEADER}>
-          <Text className="text-lg font-semibold">
+          <Text className="text-lg font-bold text-fg">
             Scouts: {scouts.length} of {MAX_SCOUTS}
           </Text>
-          <Pressable
-            onPress={() => setForm({ kind: "scout", scout: null })}
+          <Button
+            label="+ Add scout"
+            variant="outline"
             disabled={full}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: full }}
-            className={`min-h-12 items-center justify-center rounded-lg border px-8 ${
-              full ? "border-gray-200" : "border-blue-600 active:bg-blue-50"
-            }`}
-          >
-            <Text className={`text-base font-semibold ${full ? "text-gray-400" : "text-blue-600"}`}>+ Add scout</Text>
-          </Pressable>
-          {full ? <Text className="text-sm text-gray-500">All {MAX_SCOUTS} scouts are hired.</Text> : null}
+            onPress={() => setForm({ kind: "scout", scout: null })}
+          />
+          {full ? <Text className="text-sm text-muted">All {MAX_SCOUTS} scouts are hired.</Text> : null}
         </View>
 
         {SCOUTING_REGIONS.map(({ region, areas }) => (
@@ -229,18 +234,15 @@ function ScoutingView({ franchiseId, data }: { franchiseId: number; data: Scouti
         ) : null}
 
         <View style={SECTION}>
-          <Text className="mt-4 text-center text-lg font-semibold">Schedule</Text>
+          <Text className="mt-4 text-center text-lg font-bold text-fg">Schedule</Text>
           {reminders.length === 0 ? (
             <View style={HEADER}>
-              <Text className="text-base text-gray-500">No schedule yet</Text>
-              <Pressable
-                onPress={() => setUp.mutate(undefined, { onError: showSaveError })}
+              <Text className="text-base text-muted">No schedule yet</Text>
+              <Button
+                label="Set up scouting"
                 disabled={setUp.isPending}
-                accessibilityRole="button"
-                className="min-h-12 items-center justify-center rounded-lg bg-blue-600 px-8 active:bg-blue-700"
-              >
-                <Text className="text-base font-semibold text-white">Set up scouting</Text>
-              </Pressable>
+                onPress={() => setUp.mutate(undefined, { onError: showSaveError })}
+              />
             </View>
           ) : (
             reminders.map((reminder) => (
@@ -255,20 +257,20 @@ function ScoutingView({ franchiseId, data }: { franchiseId: number; data: Scouti
               />
             ))
           )}
-          <Pressable
+          <Button
+            label="+ Add reminder"
+            variant="dashed"
+            block
             onPress={() => setForm({ kind: "reminder", reminder: null })}
-            accessibilityRole="button"
-            className="min-h-12 items-center justify-center rounded-xl border border-dashed border-blue-400 active:bg-blue-50"
-          >
-            <Text className="text-base font-medium text-blue-600">+ Add reminder</Text>
-          </Pressable>
+          />
           {reminders.length > 0 ? (
             <Pressable
               onPress={confirmNewSeason}
               accessibilityRole="button"
-              className="min-h-12 items-center justify-center rounded-xl border border-gray-300 active:bg-gray-100"
+              style={NEUTRAL_BUTTON}
+              className="bg-surface active:opacity-60"
             >
-              <Text className="text-base font-medium text-gray-700">Start new season</Text>
+              <Text className="text-base font-semibold text-muted">Start new season</Text>
             </Pressable>
           ) : null}
         </View>

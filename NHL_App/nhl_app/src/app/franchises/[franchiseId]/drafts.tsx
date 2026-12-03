@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 
+import { Button } from "@/components/Button";
+import { SectionHeader } from "@/components/Card";
+import { Chip } from "@/components/Chip";
 import { ClassForm } from "@/components/drafts/ClassForm";
 import { DraftCalculator } from "@/components/drafts/DraftCalculator";
 import { PickForm } from "@/components/drafts/PickForm";
@@ -10,6 +13,7 @@ import { ProspectRow } from "@/components/drafts/ProspectRow";
 import { SlotSheet, type SheetActionItem } from "@/components/lineups/SlotSheet";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { StatusView } from "@/components/StatusView";
+import { useTheme } from "@/components/ThemeProvider";
 import type { PickInput, ProspectInput } from "@/db/drafts";
 import type { DraftClassWithItems, DraftPick, Franchise, Prospect, Roster } from "@/db/types";
 import { useDraftClasses } from "@/hooks/useDraftClasses";
@@ -39,6 +43,7 @@ const LEAGUE_OPTIONS = [
 const CONTENT = { gap: 20, padding: 16, paddingTop: 8 } as const;
 const CHIP_ROW = { gap: 10, paddingVertical: 2 } as const;
 const SECTION = { gap: 10 } as const;
+const CLASS_TITLE = { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 } as const;
 
 type SheetState = { kind: "class" } | { kind: "pick"; pick: DraftPick } | { kind: "prospect"; prospect: Prospect };
 type FormState =
@@ -75,6 +80,7 @@ function DraftsLoader({ franchiseId }: { franchiseId: number }) {
 }
 
 function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftClassWithItems[] }) {
+  const { colors } = useTheme();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
@@ -219,7 +225,7 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
 
   return (
     <>
-      <ScrollView className="flex-1 bg-gray-50" contentContainerStyle={CONTENT}>
+      <ScrollView className="flex-1 bg-bg" contentContainerStyle={CONTENT}>
         <SegmentedControl
           options={LEAGUE_OPTIONS}
           value={franchise.leagueSize === 33 ? "33" : "32"}
@@ -245,31 +251,15 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
         />
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={CHIP_ROW}>
-          {classes.map((draftClass) => {
-            const isSelected = draftClass.id === selected?.id;
-            return (
-              <Pressable
-                key={draftClass.id}
-                onPress={() => setSelectedId(draftClass.id)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isSelected }}
-                className={`min-h-12 items-center justify-center rounded-full border px-5 ${
-                  isSelected ? "border-blue-600 bg-blue-600" : "border-gray-300 bg-white active:bg-gray-100"
-                }`}
-              >
-                <Text className={`text-base ${isSelected ? "font-semibold text-white" : "text-gray-700"}`}>
-                  {draftClass.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-          <Pressable
-            onPress={() => setForm({ kind: "class", mode: "add" })}
-            accessibilityRole="button"
-            className="min-h-12 items-center justify-center rounded-full border border-dashed border-blue-400 px-5 active:bg-blue-50"
-          >
-            <Text className="text-base font-medium text-blue-600">+ New class</Text>
-          </Pressable>
+          {classes.map((draftClass) => (
+            <Chip
+              key={draftClass.id}
+              label={draftClass.label}
+              selected={draftClass.id === selected?.id}
+              onPress={() => setSelectedId(draftClass.id)}
+            />
+          ))}
+          <Button label="+ New class" variant="dashed" onPress={() => setForm({ kind: "class", mode: "add" })} />
         </ScrollView>
 
         {selected ? (
@@ -278,15 +268,16 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
               onPress={() => setSheet({ kind: "class" })}
               accessibilityRole="button"
               accessibilityHint="Rename or delete this class"
-              className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg active:bg-gray-100"
+              style={CLASS_TITLE}
+              className="active:opacity-60"
             >
-              <Text className="text-xl font-semibold">{selected.label}</Text>
-              <Text className="text-base text-blue-600">Edit</Text>
+              <Text className="text-2xl font-extrabold text-fg">{selected.label}</Text>
+              <Text style={{ fontSize: 16, fontWeight: "600", color: colors.accent }}>Edit</Text>
             </Pressable>
 
-            <Text className="text-xs font-bold uppercase tracking-wide text-gray-500">Picks</Text>
+            <SectionHeader title="Picks" />
             {selected.picks.length === 0 ? (
-              <Text className="py-2 text-center text-base text-gray-500">No picks in this class yet.</Text>
+              <Text className="py-2 text-center text-base text-muted">No picks in this class yet.</Text>
             ) : (
               selected.picks.map((pick) => (
                 <PickRow
@@ -298,17 +289,11 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
                 />
               ))
             )}
-            <Pressable
-              onPress={() => setForm({ kind: "pick", pick: null })}
-              accessibilityRole="button"
-              className="min-h-12 items-center justify-center rounded-xl border border-dashed border-blue-400 active:bg-blue-50"
-            >
-              <Text className="text-base font-medium text-blue-600">+ Add pick</Text>
-            </Pressable>
+            <Button label="+ Add pick" variant="dashed" block onPress={() => setForm({ kind: "pick", pick: null })} />
 
-            <Text className="mt-4 text-xs font-bold uppercase tracking-wide text-gray-500">Prospects</Text>
+            <SectionHeader title="Prospects" />
             {selected.prospects.length === 0 ? (
-              <Text className="py-2 text-center text-base text-gray-500">No prospects in this class yet.</Text>
+              <Text className="py-2 text-center text-base text-muted">No prospects in this class yet.</Text>
             ) : (
               selected.prospects.map((prospect) => (
                 <ProspectRow
@@ -320,16 +305,15 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
                 />
               ))
             )}
-            <Pressable
+            <Button
+              label="+ Add prospect"
+              variant="dashed"
+              block
               onPress={() => setForm({ kind: "prospect", prospect: null })}
-              accessibilityRole="button"
-              className="min-h-12 items-center justify-center rounded-xl border border-dashed border-blue-400 active:bg-blue-50"
-            >
-              <Text className="text-base font-medium text-blue-600">+ Add prospect</Text>
-            </Pressable>
+            />
           </View>
         ) : (
-          <Text className="py-4 text-center text-base text-gray-500">No draft classes yet</Text>
+          <Text className="py-4 text-center text-base text-muted">No draft classes yet</Text>
         )}
       </ScrollView>
 

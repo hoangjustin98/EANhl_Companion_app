@@ -1,11 +1,23 @@
 import { Pressable, Text, View } from "react-native";
 
+import { Card } from "@/components/Card";
+import { useTheme } from "@/components/ThemeProvider";
 import type { Scout } from "@/db/types";
 
 // Plain styles: some Tailwind layout classes didn't apply on the phone.
-const CARD = { gap: 12, paddingHorizontal: 20, paddingVertical: 16 } as const;
+const BODY = { gap: 12, paddingHorizontal: 16, paddingVertical: 16 } as const;
 const AREA = { gap: 6 } as const;
-const SCOUT_ROW = { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 } as const;
+const SCOUT_ROW = {
+  minHeight: 48,
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: 12,
+  borderRadius: 12,
+  paddingHorizontal: 12,
+  paddingVertical: 8,
+} as const;
+const GRADE = { minWidth: 36, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, alignItems: "center" } as const;
 
 type RegionCardProps = {
   title: string;
@@ -17,43 +29,48 @@ type RegionCardProps = {
 };
 
 export function RegionCard({ title, areas, showAreaLabels, onPressScout }: RegionCardProps) {
+  const { colors } = useTheme();
   return (
-    <View style={CARD} className="rounded-xl border border-gray-200 bg-white">
-      <Text className="text-center text-lg font-semibold">{title}</Text>
-      {areas.map(({ area, label, scouts }) => (
-        <View key={label} style={AREA}>
-          {showAreaLabels ? (
-            <Text className="text-xs font-bold uppercase tracking-wide text-gray-500">
-              {label} · {scouts.length}
-            </Text>
-          ) : null}
-          {scouts.length === 0 ? (
-            <Text className="text-base text-gray-400">No scout</Text>
-          ) : (
-            scouts.map((scout) => {
-              const grade = area ? scout.grades[area] : undefined;
-              return (
-                <Pressable
-                  key={scout.id}
-                  onPress={() => onPressScout(scout)}
-                  accessibilityRole="button"
-                  style={SCOUT_ROW}
-                  className="min-h-12 rounded-lg border border-gray-200 px-3 py-2 active:bg-gray-100"
-                >
-                  <Text className="flex-1 text-base font-medium" numberOfLines={1}>
-                    {scout.name}
-                  </Text>
-                  {area === null ? null : grade ? (
-                    <Text className="text-base font-semibold text-gray-700">{grade}</Text>
-                  ) : (
-                    <Text className="text-sm font-medium text-amber-600">Grade missing</Text>
-                  )}
-                </Pressable>
-              );
-            })
-          )}
-        </View>
-      ))}
-    </View>
+    <Card>
+      <View style={BODY}>
+        <Text className="text-center text-lg font-bold text-fg">{title}</Text>
+        {areas.map(({ area, label, scouts }) => (
+          <View key={label} style={AREA}>
+            {showAreaLabels ? (
+              <Text className="text-xs font-extrabold uppercase tracking-wide text-muted">
+                {label} · {scouts.length}
+              </Text>
+            ) : null}
+            {scouts.length === 0 ? (
+              <Text className="text-base italic text-faint">No scout</Text>
+            ) : (
+              scouts.map((scout) => {
+                const grade = area ? scout.grades[area] : undefined;
+                return (
+                  <Pressable
+                    key={scout.id}
+                    onPress={() => onPressScout(scout)}
+                    accessibilityRole="button"
+                    style={[SCOUT_ROW, { backgroundColor: colors.raised }]}
+                    className="active:opacity-60"
+                  >
+                    <Text className="flex-1 text-base font-semibold text-fg" numberOfLines={1}>
+                      {scout.name}
+                    </Text>
+                    {area === null ? null : grade ? (
+                      <View style={[GRADE, { backgroundColor: colors.accent }]}>
+                        <Text style={{ fontSize: 15, fontWeight: "800", color: colors.onAccent }}>{grade}</Text>
+                      </View>
+                    ) : (
+                      <Text className="text-sm font-semibold text-warning">Grade missing</Text>
+                    )}
+                  </Pressable>
+                );
+              })
+            )}
+          </View>
+        ))}
+      </View>
+    </Card>
   );
 }

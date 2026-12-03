@@ -93,7 +93,7 @@ function ReminderFields({ title, reminder, saving, onSubmit, onCancel }: Omit<Re
   };
 
   const error = (message: string | null) =>
-    showErrors && message ? <Text className="text-sm text-red-600">{message}</Text> : null;
+    showErrors && message ? <Text className="text-sm text-danger">{message}</Text> : null;
 
   const dayInput = (field: typeof start, focusKey: "startDay" | "endDay") => (
     <TextInput
@@ -111,11 +111,11 @@ function ReminderFields({ title, reminder, saving, onSubmit, onCancel }: Omit<Re
   );
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-white" behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView className="flex-1 bg-surface" behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <FormHeader title={title} saving={saving} onCancel={onCancel} onSave={save} />
       <ScrollView contentContainerStyle={BODY} keyboardShouldPersistTaps="handled">
         <View style={FIELD}>
-          <Text className="text-base font-medium text-gray-600">Label</Text>
+          <Text className="text-base font-semibold text-muted">Label</Text>
           <TextInput
             value={label}
             onChangeText={setLabel}
@@ -133,7 +133,7 @@ function ReminderFields({ title, reminder, saving, onSubmit, onCancel }: Omit<Re
         </View>
 
         <View style={FIELD}>
-          <Text className="text-base font-medium text-gray-600">Starts (in-game date)</Text>
+          <Text className="text-base font-semibold text-muted">Starts (in-game date)</Text>
           <View style={CHIPS}>
             {SEASON_MONTHS.map((option) => (
               <Chip
@@ -149,7 +149,7 @@ function ReminderFields({ title, reminder, saving, onSubmit, onCancel }: Omit<Re
         </View>
 
         <View style={FIELD}>
-          <Text className="text-base font-medium text-gray-600">Ends (optional)</Text>
+          <Text className="text-base font-semibold text-muted">Ends (optional)</Text>
           <View style={CHIPS}>
             <Chip label="No end" selected={end.month === null} onPress={() => end.setMonth(null)} />
             {SEASON_MONTHS.map((option) => (
@@ -163,17 +163,17 @@ function ReminderFields({ title, reminder, saving, onSubmit, onCancel }: Omit<Re
           </View>
           {end.month !== null ? dayInput(end, "endDay") : null}
           {error(endError)}
-          <Text className="text-center text-sm text-gray-500">Scouting ends {seasonEnd} each season.</Text>
+          <Text className="text-center text-sm text-muted">Scouting ends {seasonEnd} each season.</Text>
         </View>
 
         <View style={FIELD}>
-          <Text className="text-base font-medium text-gray-600">Final deadline</Text>
+          <Text className="text-base font-semibold text-muted">Final deadline</Text>
           <View style={CHIPS}>
             <Chip label="No" selected={!isFinal} onPress={() => setIsFinal(false)} />
             <Chip label="Yes" selected={isFinal} onPress={() => setIsFinal(true)} />
           </View>
           {isFinal && !reminder?.isFinal ? (
-            <Text className="text-center text-sm text-gray-500">Any other final reminder stops being final.</Text>
+            <Text className="text-center text-sm text-muted">Any other final reminder stops being final.</Text>
           ) : null}
         </View>
       </ScrollView>

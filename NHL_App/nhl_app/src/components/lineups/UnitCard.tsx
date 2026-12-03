@@ -1,13 +1,16 @@
 import { Text, View } from "react-native";
 
+import { Card } from "@/components/Card";
 import type { UnitWithPlayers } from "@/db/types";
 import { unitSpots } from "@/lib/specialTeams";
 
 import { PlayerSlot } from "./PlayerSlot";
 
 // Plain styles: some Tailwind layout classes didn't apply on the phone.
-const ROWS = { gap: 12 } as const;
-const ROW = { flexDirection: "row", gap: 12 } as const;
+const BODY = { gap: 12, paddingHorizontal: 16, paddingVertical: 14 } as const;
+const TITLE = { fontSize: 12, fontWeight: "800", letterSpacing: 1.2, textTransform: "uppercase", textAlign: "center" } as const;
+const ROWS = { gap: 10 } as const;
+const ROW = { flexDirection: "row", gap: 10 } as const;
 
 type UnitCardProps = {
   unit: UnitWithPlayers;
@@ -24,25 +27,29 @@ export function UnitCard({ unit, onPressSpot }: UnitCardProps) {
   }
 
   return (
-    <View className="gap-3 rounded-xl border border-gray-200 bg-white px-5 py-4">
-      <Text className="text-center text-sm font-semibold text-gray-700">{unit.name}</Text>
-      <View style={ROWS}>
-        {rows.map((row) => (
-          <View key={row[0]} style={ROW}>
-            {row.map((spot) => {
-              const player = spots[spot];
-              return (
-                <PlayerSlot
-                  key={spot}
-                  label={player?.position ?? ""}
-                  player={player}
-                  onPress={onPressSpot ? () => onPressSpot(spot) : undefined}
-                />
-              );
-            })}
-          </View>
-        ))}
+    <Card>
+      <View style={BODY}>
+        <Text style={TITLE} className="text-muted">
+          {unit.name}
+        </Text>
+        <View style={ROWS}>
+          {rows.map((row) => (
+            <View key={row[0]} style={ROW}>
+              {row.map((spot) => {
+                const player = spots[spot];
+                return (
+                  <PlayerSlot
+                    key={spot}
+                    label={player?.position ?? ""}
+                    player={player}
+                    onPress={onPressSpot ? () => onPressSpot(spot) : undefined}
+                  />
+                );
+              })}
+            </View>
+          ))}
+        </View>
       </View>
-    </View>
+    </Card>
   );
 }

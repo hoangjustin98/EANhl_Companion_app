@@ -1,9 +1,42 @@
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 
+import { useTheme } from "@/components/ThemeProvider";
 import type { Player } from "@/db/types";
 
-// A plain style because contentContainerClassName spacing didn't apply on the phone.
+// Plain styles: some Tailwind layout classes didn't apply on the phone.
 const SHEET_CONTENT = { gap: 10, padding: 16 } as const;
+const BACKDROP = { flex: 1, backgroundColor: "rgba(15,23,42,0.4)" } as const;
+const SHEET = { maxHeight: "75%", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: 32 } as const;
+const HANDLE = { alignSelf: "center", width: 40, height: 5, borderRadius: 3, marginTop: 8 } as const;
+const SHEET_HEADER = {
+  flexDirection: "row",
+  alignItems: "center",
+  borderBottomWidth: 1,
+  paddingVertical: 4,
+  paddingLeft: 16,
+  paddingRight: 8,
+} as const;
+const HEADER_BUTTON = { minHeight: 48, justifyContent: "center", paddingHorizontal: 12 } as const;
+const ROW = {
+  minHeight: 56,
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+  borderRadius: 12,
+  borderWidth: 1,
+  paddingHorizontal: 16,
+  paddingVertical: 12,
+} as const;
+const ROW_MAIN = { flexDirection: "row", alignItems: "baseline", gap: 8 } as const;
+const ACTION = {
+  minHeight: 56,
+  alignItems: "center",
+  justifyContent: "center",
+  borderRadius: 12,
+  borderWidth: 1.5,
+  paddingHorizontal: 16,
+  paddingVertical: 12,
+} as const;
 
 export type SheetCandidate = { player: Player; where: string };
 /** An action button; with `disabledReason` it is greyed out and shows why. */
@@ -31,29 +64,18 @@ export function SlotSheet({
   onPick,
   onClose,
 }: SlotSheetProps) {
+  const { colors } = useTheme();
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-    >
-      <Pressable
-        className="flex-1 bg-black/30"
-        onPress={onClose}
-        accessibilityLabel="Close"
-      />
-      <View className="max-h-[75%] rounded-t-2xl bg-white pb-8">
-        <View className="flex-row items-center justify-between border-b border-gray-200 py-2 pl-4 pr-2">
-          <Text className="flex-1 text-lg font-semibold" numberOfLines={1}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={BACKDROP} onPress={onClose} accessibilityLabel="Close" />
+      <View style={[SHEET, { backgroundColor: colors.surface }]}>
+        <View style={[HANDLE, { backgroundColor: colors.line }]} />
+        <View style={[SHEET_HEADER, { borderColor: colors.line }]}>
+          <Text className="flex-1 text-lg font-bold text-fg" numberOfLines={1}>
             {title}
           </Text>
-          <Pressable
-            onPress={onClose}
-            accessibilityRole="button"
-            className="min-h-12 justify-center px-3"
-          >
-            <Text className="text-base text-blue-600">Cancel</Text>
+          <Pressable onPress={onClose} accessibilityRole="button" style={HEADER_BUTTON} className="active:opacity-60">
+            <Text style={{ fontSize: 16, fontWeight: "600", color: colors.accent }}>Cancel</Text>
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={SHEET_CONTENT}>
@@ -62,32 +84,27 @@ export function SlotSheet({
           ))}
 
           {candidates && onPick ? (
-            <Text className="mt-3 text-xs font-bold uppercase tracking-wide text-gray-500">
+            <Text className="mt-3 text-xs font-extrabold uppercase tracking-wide text-muted">
               {occupant ? "Swap with" : "Choose a player"}
             </Text>
           ) : null}
           {!candidates || !onPick ? null : candidates.length === 0 ? (
-            <Text className="py-3 text-base text-gray-500">
-              {emptyCandidatesMessage}
-            </Text>
+            <Text className="py-3 text-base text-muted">{emptyCandidatesMessage}</Text>
           ) : (
             candidates.map(({ player, where }) => (
               <Pressable
                 key={player.id}
                 onPress={() => onPick(player)}
                 accessibilityRole="button"
-                className="min-h-14 flex-row items-center justify-between rounded-xl border border-gray-200 px-4 py-3 active:bg-gray-100"
+                style={[ROW, { borderColor: colors.line, backgroundColor: colors.raised }]}
+                className="active:opacity-60"
               >
-                <View className="flex-row items-baseline gap-2">
-                  <Text className="text-lg font-semibold">{player.name}</Text>
-                  <Text className="text-base text-gray-600">
-                    {player.overall}
-                  </Text>
-                  <Text className="text-sm text-gray-400">
-                    {player.position}
-                  </Text>
+                <View style={ROW_MAIN}>
+                  <Text className="text-lg font-bold text-fg">{player.name}</Text>
+                  <Text className="text-base font-semibold text-muted">{player.overall}</Text>
+                  <Text className="text-sm text-faint">{player.position}</Text>
                 </View>
-                <Text className="text-sm text-gray-500"> --- {where}</Text>
+                <Text className="text-sm text-muted"> --- {where}</Text>
               </Pressable>
             ))
           )}
@@ -98,29 +115,20 @@ export function SlotSheet({
 }
 
 function SheetAction({ label, onPress, destructive = false, disabledReason }: SheetActionItem) {
+  const { colors } = useTheme();
   const disabled = disabledReason !== undefined;
+  const tint = disabled ? colors.faint : destructive ? colors.danger : colors.accent;
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      className={`min-h-14 items-center justify-center rounded-xl border px-4 py-3 ${
-        disabled
-          ? "border-gray-200"
-          : destructive
-            ? "border-red-200 active:bg-red-50"
-            : "border-blue-200 active:bg-blue-50"
-      }`}
+      style={[ACTION, { borderColor: disabled ? colors.line : tint }]}
+      className="active:opacity-60"
     >
-      <Text
-        className={`text-lg font-medium ${
-          disabled ? "text-gray-400" : destructive ? "text-red-600" : "text-blue-600"
-        }`}
-      >
-        {label}
-      </Text>
-      {disabled ? <Text className="text-sm text-gray-500">{disabledReason}</Text> : null}
+      <Text style={{ fontSize: 18, fontWeight: "600", color: tint }}>{label}</Text>
+      {disabled ? <Text className="text-sm text-muted">{disabledReason}</Text> : null}
     </Pressable>
   );
 }

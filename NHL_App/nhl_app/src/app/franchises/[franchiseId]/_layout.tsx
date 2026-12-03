@@ -5,9 +5,11 @@ import { Alert, Pressable, type ColorValue } from "react-native";
 
 import { NotesPanel } from "@/components/franchises/NotesPanel";
 import { StatusView } from "@/components/StatusView";
+import { TeamThemeProvider } from "@/components/ThemeProvider";
 import { useFranchise } from "@/hooks/useFranchise";
 import { useFranchiseIdParam } from "@/hooks/useFranchiseIdParam";
 import { useSetFranchiseNotes } from "@/hooks/useFranchiseMutations";
+import { readableText, teamAccent } from "@/lib/theme";
 
 // Plain styles: some Tailwind layout classes didn't apply on the phone.
 const NOTES_BUTTON = {
@@ -58,12 +60,15 @@ function FranchiseTabs({ franchiseId }: { franchiseId: number }) {
       onSuccess: () => setNotesOpen(false),
       onError: (e) => Alert.alert("Couldn't save the change.", e.message),
     });
+  const headerText = readableText(franchise.primaryColor);
 
   return (
-    <>
+    <TeamThemeProvider primary={franchise.primaryColor} secondary={franchise.secondaryColor}>
       <Stack.Screen
         options={{
           title: franchise.name,
+          headerStyle: { backgroundColor: franchise.primaryColor },
+          headerTintColor: headerText,
           headerRight: () => (
             <Pressable
               onPress={() => setNotesOpen(!notesOpen)}
@@ -72,13 +77,18 @@ function FranchiseTabs({ franchiseId }: { franchiseId: number }) {
               accessibilityState={{ expanded: notesOpen }}
               style={NOTES_BUTTON}
             >
-              <Ionicons name={hasNotes ? "document-text" : "document-text-outline"} size={20} color="#2563eb" />
-              <Ionicons name={notesOpen ? "chevron-up" : "chevron-down"} size={16} color="#2563eb" />
+              <Ionicons name={hasNotes ? "document-text" : "document-text-outline"} size={20} color={headerText} />
+              <Ionicons name={notesOpen ? "chevron-up" : "chevron-down"} size={16} color={headerText} />
             </Pressable>
           ),
         }}
       />
-      <Tabs screenOptions={{ headerShown: false }}>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: teamAccent(franchise.primaryColor, franchise.secondaryColor),
+        }}
+      >
         <Tabs.Screen
           name="lineups"
           options={{
@@ -109,6 +119,6 @@ function FranchiseTabs({ franchiseId }: { franchiseId: number }) {
           onClose={() => setNotesOpen(false)}
         />
       ) : null}
-    </>
+    </TeamThemeProvider>
   );
 }

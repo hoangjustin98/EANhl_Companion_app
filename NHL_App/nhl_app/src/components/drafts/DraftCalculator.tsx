@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 
+import { Button } from "@/components/Button";
+import { Card } from "@/components/Card";
 import { INPUT, INPUT_FOCUSED, PLACEHOLDER_COLOR } from "@/components/formStyles";
 import type { LeagueSize } from "@/db/types";
 import { DRAFT_ROUNDS, maxPick, toOverall, toRoundPick } from "@/lib/draft";
@@ -95,44 +97,42 @@ export function DraftCalculator({ leagueSize, addTarget }: DraftCalculatorProps)
   );
 
   return (
-    <View style={CARD} className="rounded-xl border border-gray-200 bg-white">
-      <Text className="text-center text-lg font-semibold">Pick calculator</Text>
-      <View style={ROW}>
-        <View style={COLUMN}>
-          <Text className="text-sm font-medium text-gray-600">Overall</Text>
-          {input("overall", "Overall pick", overallShown, changeOverall, "#")}
+    <Card>
+      <View style={CARD}>
+        <Text className="text-center text-lg font-bold text-fg">Pick calculator</Text>
+        <View style={ROW}>
+          <View style={COLUMN}>
+            <Text className="text-sm font-semibold text-muted">Overall</Text>
+            {input("overall", "Overall pick", overallShown, changeOverall, "#")}
+          </View>
+          <View style={EQUALS}>
+            <Text className="text-2xl text-faint">=</Text>
+          </View>
+          <View style={COLUMN}>
+            <Text className="text-sm font-semibold text-muted">Round</Text>
+            {input("round", "Round", roundShown, (text) => changeRoundPick(text, pickShown), `1–${DRAFT_ROUNDS}`)}
+          </View>
+          <View style={COLUMN}>
+            <Text className="text-sm font-semibold text-muted">Pick</Text>
+            {input("pick", "Pick in round", pickShown, (text) => changeRoundPick(roundShown, text), `1–${leagueSize}`)}
+          </View>
         </View>
-        <View style={EQUALS}>
-          <Text className="text-2xl text-gray-400">=</Text>
-        </View>
-        <View style={COLUMN}>
-          <Text className="text-sm font-medium text-gray-600">Round</Text>
-          {input("round", "Round", roundShown, (text) => changeRoundPick(text, pickShown), `1–${DRAFT_ROUNDS}`)}
-        </View>
-        <View style={COLUMN}>
-          <Text className="text-sm font-medium text-gray-600">Pick</Text>
-          {input("pick", "Pick in round", pickShown, (text) => changeRoundPick(roundShown, text), `1–${leagueSize}`)}
-        </View>
-      </View>
-      {hint ? <Text className="text-center text-sm text-red-600">{hint}</Text> : null}
-      {addTarget && result !== null ? (
-        addTarget.picks.includes(result) ? (
-          <Text className="text-center text-base text-gray-500">
-            #{result} is already in {addTarget.label}
-          </Text>
-        ) : (
-          <Pressable
-            onPress={() => addTarget.onAdd(result)}
-            disabled={addTarget.saving}
-            accessibilityRole="button"
-            className="min-h-12 items-center justify-center rounded-lg border border-blue-600 px-6 active:bg-blue-50"
-          >
-            <Text className="text-base font-semibold text-blue-600">
-              Add #{result} to {addTarget.label}
+        {hint ? <Text className="text-center text-sm text-danger">{hint}</Text> : null}
+        {addTarget && result !== null ? (
+          addTarget.picks.includes(result) ? (
+            <Text className="text-center text-base text-muted">
+              #{result} is already in {addTarget.label}
             </Text>
-          </Pressable>
-        )
-      ) : null}
-    </View>
+          ) : (
+            <Button
+              label={`Add #${result} to ${addTarget.label}`}
+              variant="outline"
+              onPress={() => addTarget.onAdd(result)}
+              disabled={addTarget.saving}
+            />
+          )
+        ) : null}
+      </View>
+    </Card>
   );
 }

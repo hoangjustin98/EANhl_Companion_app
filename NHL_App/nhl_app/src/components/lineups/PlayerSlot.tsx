@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 
+import { useTheme } from "@/components/ThemeProvider";
 import type { Player } from "@/db/types";
 
 type PlayerSlotProps = {
@@ -11,37 +12,45 @@ type PlayerSlotProps = {
 
 // Slots share the row's width, but each starts from its content's width, so a long name gets a
 // wider column instead of being cut off. Set as a style because Tailwind's flex-auto didn't apply.
-const SLOT_SIZING = { flexGrow: 1, flexShrink: 1, flexBasis: "auto" } as const;
+const SLOT_SIZING = { flexGrow: 1, flexShrink: 1, flexBasis: "auto", alignItems: "center", gap: 2 } as const;
+const EDIT_SLOT = {
+  minHeight: 64,
+  justifyContent: "center",
+  gap: 4,
+  borderRadius: 12,
+  borderWidth: 1.5,
+  borderStyle: "dashed",
+  paddingHorizontal: 8,
+  paddingVertical: 12,
+} as const;
+const NAME_ROW = { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "center", columnGap: 4 } as const;
 
 export function PlayerSlot({ label, player, showPosition = false, onPress }: PlayerSlotProps) {
+  const { colors } = useTheme();
   const content = (
     <>
-      <Text className="text-xs font-medium uppercase text-gray-400">{label}</Text>
+      <Text className="text-xs font-semibold uppercase text-faint">{label}</Text>
       {player ? (
-        <View className="flex-row flex-wrap items-baseline justify-center gap-x-1">
-          <Text className="text-center text-base font-semibold">{player.name}</Text>
-          <Text className="text-sm text-gray-600">{player.overall}</Text>
-          {showPosition ? <Text className="text-xs text-amber-600">{player.position}</Text> : null}
+        <View style={NAME_ROW}>
+          <Text className="text-center text-base font-bold text-fg">{player.name}</Text>
+          <Text className="text-sm font-semibold text-muted">{player.overall}</Text>
+          {showPosition ? <Text className="text-xs font-semibold text-warning">{player.position}</Text> : null}
         </View>
       ) : (
-        <Text className="text-base italic text-gray-400">Empty</Text>
+        <Text className="text-base italic text-faint">Empty</Text>
       )}
     </>
   );
 
   if (!onPress) {
-    return (
-      <View style={SLOT_SIZING} className="items-center gap-0.5">
-        {content}
-      </View>
-    );
+    return <View style={SLOT_SIZING}>{content}</View>;
   }
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={SLOT_SIZING}
-      className="min-h-16 items-center justify-center gap-1 rounded-lg border border-dashed border-blue-300 px-2 py-3 active:bg-blue-50"
+      style={[SLOT_SIZING, EDIT_SLOT, { borderColor: colors.accent, backgroundColor: colors.raised }]}
+      className="active:opacity-60"
     >
       {content}
     </Pressable>
