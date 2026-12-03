@@ -22,6 +22,10 @@ type SampleFranchiseFile = {
   }[];
   specialTeams: { powerPlay: SampleUnit[]; penaltyKill: SampleUnit[] };
   draftPicks: { label: string; picks: { pick: number; player: string }[] }[];
+  scouting: {
+    regions: { region: string; leagues: { league: string; scouts: number }[] }[];
+    schedule: { date: string; label: string; isFinal?: boolean }[];
+  };
 };
 
 export async function seedSampleFranchise(db: SQLiteDatabase): Promise<void> {
@@ -116,6 +120,32 @@ export async function seedSampleFranchise(db: SQLiteDatabase): Promise<void> {
           pick.player,
         );
       }
+    }
+
+    // The notes only count scouts per league, so each becomes an ungraded placeholder.
+    for (const region of data.scouting.regions) {
+      for (const { league, scouts } of region.leagues) {
+        for (let n = 1; n <= scouts; n++) {
+          await db.runAsync(
+            "INSERT INTO scouts (franchise_id, name, area) VALUES (?, ?, ?)",
+            franchiseId,
+            `${league} Scout ${n}`,
+            league,
+          );
+        }
+      }
+    }
+    // The notes list start dates only; each reminder runs until the next one, and the final one has no end.
+    for (const [index, reminder] of data.scouting.schedule.entries()) {
+      const endDate = reminder.isFinal ? null : (data.scouting.schedule[index + 1]?.date ?? null);
+      await db.runAsync(
+        "INSERT INTO scouting_reminders (franchise_id, date, end_date, label, is_final) VALUES (?, ?, ?, ?, ?)",
+        franchiseId,
+        reminder.date,
+        endDate,
+        reminder.label,
+        reminder.isFinal ? 1 : 0,
+      );
     }
   });
 }
