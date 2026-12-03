@@ -206,6 +206,39 @@ export const MIGRATIONS: string[] = [
 
   CREATE INDEX prospects_class ON prospects(draft_class_id);
   `,
+  // Scouts with a grade per area (the area list lives in src/lib/scouting.ts), and the
+  // in-game scouting schedule. Dates are in-game month-day, not real dates.
+  `
+  CREATE TABLE scouts (
+    id INTEGER PRIMARY KEY,
+    franchise_id INTEGER NOT NULL REFERENCES franchises(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    area TEXT
+  );
+  CREATE INDEX scouts_franchise ON scouts(franchise_id);
+
+  CREATE TABLE scout_grades (
+    scout_id INTEGER NOT NULL REFERENCES scouts(id) ON DELETE CASCADE,
+    area TEXT NOT NULL,
+    grade TEXT NOT NULL CHECK (grade IN ('A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-')),
+    PRIMARY KEY (scout_id, area)
+  );
+
+  CREATE TABLE scouting_reminders (
+    id INTEGER PRIMARY KEY,
+    franchise_id INTEGER NOT NULL REFERENCES franchises(id) ON DELETE CASCADE,
+    date TEXT NOT NULL CHECK (date GLOB '[0-1][0-9]-[0-3][0-9]'),
+    label TEXT NOT NULL,
+    is_final INTEGER NOT NULL DEFAULT 0 CHECK (is_final IN (0, 1)),
+    done INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1))
+  );
+  CREATE INDEX scouting_reminders_franchise ON scouting_reminders(franchise_id);
+  CREATE UNIQUE INDEX scouting_reminders_one_final ON scouting_reminders(franchise_id) WHERE is_final = 1;
+  `,
+  // A reminder can cover a range of in-game dates, e.g. scouts set on Sep 13 scouting until Oct 1.
+  `
+  ALTER TABLE scouting_reminders ADD COLUMN end_date TEXT CHECK (end_date IS NULL OR end_date GLOB '[0-1][0-9]-[0-3][0-9]');
+  `,
 ];
 
 export async function migrateDb(db: SQLiteDatabase): Promise<void> {

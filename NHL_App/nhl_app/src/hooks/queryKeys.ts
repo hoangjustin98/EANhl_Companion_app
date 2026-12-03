@@ -8,4 +8,5 @@ export const queryKeys = {
   specialTeams: (franchiseId: number, roster: Roster) =>
     ["franchises", franchiseId, "specialTeams", roster] as const,
   draftClasses: (franchiseId: number) => ["franchises", franchiseId, "draftClasses"] as const,
+  scouting: (franchiseId: number) => ["franchises", franchiseId, "scouting"] as const,
 };

@@ -81,3 +81,27 @@ export type Prospect = {
 };
 
 export type DraftClassWithItems = DraftClass & { picks: DraftPick[]; prospects: Prospect[] };
+
+export type ScoutGrade = "A+" | "A" | "A-" | "B+" | "B" | "B-" | "C+" | "C" | "C-" | "D+" | "D" | "D-";
+
+/** A scout, their assigned area (null when unassigned) and their grade in each area they've been graded for. */
+export type Scout = {
+  id: number;
+  franchiseId: number;
+  name: string;
+  area: string | null;
+  grades: Partial<Record<string, ScoutGrade>>;
+};
+
+/** A reminder on the in-game calendar; dates are the game's month and day as MM-DD, with an optional end. */
+export type ScoutingReminder = {
+  id: number;
+  franchiseId: number;
+  date: string;
+  endDate: string | null;
+  label: string;
+  isFinal: boolean;
+  done: boolean;
+};
+
+export type Scouting = { scouts: Scout[]; reminders: ScoutingReminder[] };

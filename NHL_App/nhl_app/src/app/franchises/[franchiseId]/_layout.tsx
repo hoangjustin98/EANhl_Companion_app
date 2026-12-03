@@ -56,6 +56,13 @@ function FranchiseTabs({ franchiseId }: { franchiseId: number }) {
             tabBarIcon: ({ color, size }) => <TabIcon name="list" color={color} size={size} />,
           }}
         />
+        <Tabs.Screen
+          name="scouting"
+          options={{
+            title: "Scouting",
+            tabBarIcon: ({ color, size }) => <TabIcon name="search" color={color} size={size} />,
+          }}
+        />
       </Tabs>
     </>
   );
