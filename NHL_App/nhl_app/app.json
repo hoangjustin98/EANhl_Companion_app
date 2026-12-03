@@ -1,13 +1,14 @@
 {
   "expo": {
-    "name": "nhl_app",
-    "slug": "nhl_app",
+    "name": "Hockey Companion",
+    "slug": "hockey-companion",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "nhlapp",
     "userInterfaceStyle": "light",
     "android": {
+      "package": "com.hoangjustin98.hockeycompanion",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
@@ -34,6 +35,16 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "df663ded-0947-4471-90b9-b5cbdc0ab85f"
+      }
     }
   }
 }
