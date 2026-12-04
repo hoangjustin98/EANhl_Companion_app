@@ -48,6 +48,7 @@ export async function getDraftClasses(db: SQLiteDatabase, franchiseId: number): 
        p.name,
        p.position,
        p.overall,
+       (SELECT h.overall FROM overall_history h WHERE h.prospect_id = p.id ORDER BY h.id DESC LIMIT 1) AS previousOverall,
        p.potential,
        p.confidence
      FROM prospects p
@@ -122,18 +123,27 @@ export async function addProspect(db: SQLiteDatabase, classId: number, input: Pr
 }
 
 export async function updateProspect(db: SQLiteDatabase, prospectId: number, input: ProspectInput): Promise<void> {
-  await db.runAsync(
-    `UPDATE prospects
-     SET draft_pick_id = ?, name = ?, position = ?, overall = ?, potential = ?, confidence = ?
-     WHERE id = ?`,
-    input.draftPickId,
-    input.name,
-    input.position,
-    input.overall,
-    input.potential,
-    input.confidence,
-    prospectId,
-  );
+  await db.withTransactionAsync(async () => {
+    const current = await db.getFirstAsync<{ overall: number | null }>(
+      "SELECT overall FROM prospects WHERE id = ?",
+      prospectId,
+    );
+    if (current?.overall != null && current.overall !== input.overall) {
+      await db.runAsync("INSERT INTO overall_history (prospect_id, overall) VALUES (?, ?)", prospectId, current.overall);
+    }
+    await db.runAsync(
+      `UPDATE prospects
+       SET draft_pick_id = ?, name = ?, position = ?, overall = ?, potential = ?, confidence = ?
+       WHERE id = ?`,
+      input.draftPickId,
+      input.name,
+      input.position,
+      input.overall,
+      input.potential,
+      input.confidence,
+      prospectId,
+    );
+  });
 }
 
 export async function deleteProspect(db: SQLiteDatabase, prospectId: number): Promise<void> {
@@ -156,7 +166,7 @@ export async function signProspect(
   const players = await getRoster(db, franchiseId, roster);
   const spot = placementForNewPlayer(players, prospect.position);
   await db.withTransactionAsync(async () => {
-    await db.runAsync(
+    const result = await db.runAsync(
       `INSERT INTO players (franchise_id, roster, name, position, overall, role, line, slot)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       franchiseId,
@@ -167,6 +177,12 @@ export async function signProspect(
       spot.role,
       spot.line,
       spot.slot,
+    );
+    // Hand the history to the player first; deleting the prospect would cascade it away.
+    await db.runAsync(
+      "UPDATE overall_history SET player_id = ?, prospect_id = NULL WHERE prospect_id = ?",
+      result.lastInsertRowId,
+      prospect.id,
     );
     await db.runAsync("DELETE FROM prospects WHERE id = ?", prospect.id);
   });

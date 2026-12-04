@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 
 import { Card } from "@/components/Card";
+import { OverallChange } from "@/components/OverallChange";
 import type { DraftPick, LeagueSize, Prospect } from "@/db/types";
 import { toRoundPick } from "@/lib/draft";
 
@@ -14,12 +15,12 @@ type ProspectRowProps = {
   onPress: () => void;
 };
 
-function details(prospect: Prospect): string | null {
+function details(prospect: Prospect) {
   if (prospect.position === null || prospect.overall === null || prospect.potential === null) {
     return null;
   }
   const potential = prospect.confidence ? `${prospect.potential} (${prospect.confidence})` : prospect.potential;
-  return `${prospect.position} · ${prospect.overall} · ${potential}`;
+  return { position: prospect.position, overall: prospect.overall, potential };
 }
 
 export function ProspectRow({ prospect, pick, leagueSize, onPress }: ProspectRowProps) {
@@ -33,7 +34,10 @@ export function ProspectRow({ prospect, pick, leagueSize, onPress }: ProspectRow
             {prospect.name}
           </Text>
           {summary ? (
-            <Text className="text-base text-muted">{summary}</Text>
+            <Text className="text-base text-muted">
+              {summary.position} · {summary.overall}
+              <OverallChange current={summary.overall} previous={prospect.previousOverall} /> · {summary.potential}
+            </Text>
           ) : (
             <Text className="text-sm font-semibold text-warning">Details missing</Text>
           )}

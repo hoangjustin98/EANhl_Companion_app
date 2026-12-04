@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 
+import { OverallChange } from "@/components/OverallChange";
 import { useTheme } from "@/components/ThemeProvider";
 import type { Player } from "@/db/types";
 
@@ -34,6 +35,7 @@ export function PlayerSlot({ label, player, showPosition = false, onPress }: Pla
         <View style={NAME_ROW}>
           <Text className="text-center text-base font-bold text-fg">{player.name}</Text>
           <Text className="text-sm font-semibold text-muted">{player.overall}</Text>
+          <OverallChange current={player.overall} previous={player.previousOverall} />
           {showPosition ? <Text className="text-xs font-semibold text-warning">{player.position}</Text> : null}
         </View>
       ) : (

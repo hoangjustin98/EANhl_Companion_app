@@ -31,6 +31,8 @@ export type Player = {
   name: string;
   position: Position;
   overall: number;
+  /** The most recent past overall, or null when it has never changed. */
+  previousOverall: number | null;
   role: PlayerRole;
   line: number | null;
   slot: LineupSlot | null;
@@ -79,9 +81,14 @@ export type Prospect = {
   name: string;
   position: Position | null;
   overall: number | null;
+  previousOverall: number | null;
   potential: string | null;
   confidence: PotentialConfidence | null;
 };
+
+/** One past overall of a player or prospect; the current overall lives on the player or prospect itself. */
+export type OverallEntry = { id: number; overall: number };
+export type OverallOwner = { playerId: number } | { prospectId: number };
 
 export type DraftClassWithItems = DraftClass & { picks: DraftPick[]; prospects: Prospect[] };
 

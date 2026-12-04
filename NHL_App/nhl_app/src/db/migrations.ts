@@ -271,6 +271,17 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE franchises ADD COLUMN secondary_color TEXT
     CHECK (secondary_color GLOB '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]');
   `,
+  `
+  CREATE TABLE overall_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    player_id INTEGER REFERENCES players(id) ON DELETE CASCADE,
+    prospect_id INTEGER REFERENCES prospects(id) ON DELETE CASCADE,
+    overall INTEGER NOT NULL CHECK (overall BETWEEN 0 AND 99),
+    CHECK ((player_id IS NULL) <> (prospect_id IS NULL))
+  );
+  CREATE INDEX overall_history_player ON overall_history (player_id);
+  CREATE INDEX overall_history_prospect ON overall_history (prospect_id);
+  `,
 ];
 
 export async function migrateDb(db: SQLiteDatabase): Promise<void> {

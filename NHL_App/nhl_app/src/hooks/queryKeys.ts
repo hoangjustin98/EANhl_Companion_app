@@ -1,4 +1,4 @@
-import type { Roster } from "@/db/types";
+import type { OverallOwner, Roster } from "@/db/types";
 
 export const queryKeys = {
   franchises: ["franchises"] as const,
@@ -9,4 +9,6 @@ export const queryKeys = {
     ["franchises", franchiseId, "specialTeams", roster] as const,
   draftClasses: (franchiseId: number) => ["franchises", franchiseId, "draftClasses"] as const,
   scouting: (franchiseId: number) => ["franchises", franchiseId, "scouting"] as const,
+  overallHistory: (franchiseId: number, owner: OverallOwner | null) =>
+    ["franchises", franchiseId, "overallHistory", owner] as const,
 };

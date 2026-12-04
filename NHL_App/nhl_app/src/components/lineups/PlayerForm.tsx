@@ -4,8 +4,9 @@ import { KeyboardAvoidingView, Modal, Platform, Text, TextInput, View } from "re
 import { Chip } from "@/components/Chip";
 import { FormHeader } from "@/components/FormHeader";
 import { BODY, CHIPS, FIELD, INPUT, INPUT_FOCUSED, PLACEHOLDER_COLOR } from "@/components/formStyles";
+import { OverallHistory } from "@/components/OverallHistory";
 import type { PlayerInput } from "@/db/players";
-import type { Position } from "@/db/types";
+import type { OverallEntry, Position } from "@/db/types";
 
 const POSITIONS: Position[] = ["LW", "C", "RW", "LD", "RD", "L/RD", "G"];
 const MAX_NAME_LENGTH = 30;
@@ -15,22 +16,31 @@ type PlayerFormProps = {
   title: string;
   initial: PlayerInput;
   saving: boolean;
+  /** Past overalls of the player being edited, newest first; empty when adding one. */
+  history: OverallEntry[];
+  onRemoveHistoryEntry: (entry: OverallEntry) => void;
   onSubmit: (input: PlayerInput) => void;
   onCancel: () => void;
 };
 
-export function PlayerForm({ visible, title, initial, saving, onSubmit, onCancel }: PlayerFormProps) {
+export function PlayerForm({ visible, ...props }: PlayerFormProps) {
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onCancel}>
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={props.onCancel}>
       {/* Remount the fields each time the form opens so they start from `initial`. */}
-      {visible ? (
-        <FormFields title={title} initial={initial} saving={saving} onSubmit={onSubmit} onCancel={onCancel} />
-      ) : null}
+      {visible ? <FormFields {...props} /> : null}
     </Modal>
   );
 }
 
-function FormFields({ title, initial, saving, onSubmit, onCancel }: Omit<PlayerFormProps, "visible">) {
+function FormFields({
+  title,
+  initial,
+  saving,
+  history,
+  onRemoveHistoryEntry,
+  onSubmit,
+  onCancel,
+}: Omit<PlayerFormProps, "visible">) {
   const [name, setName] = useState(initial.name);
   const [position, setPosition] = useState<Position>(initial.position);
   // A new player starts with a blank overall rather than 0.
@@ -102,6 +112,7 @@ function FormFields({ title, initial, saving, onSubmit, onCancel }: Omit<PlayerF
             style={[INPUT, { width: 120 }, focused === "overall" && INPUT_FOCUSED]}
           />
           {showErrors && overallError ? <Text className="text-sm text-danger">{overallError}</Text> : null}
+          <OverallHistory entries={history} onRemove={onRemoveHistoryEntry} />
         </View>
       </View>
     </KeyboardAvoidingView>

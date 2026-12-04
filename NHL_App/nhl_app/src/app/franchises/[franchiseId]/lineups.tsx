@@ -10,8 +10,10 @@ import { UnitCard } from "@/components/lineups/UnitCard";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { StatusView } from "@/components/StatusView";
 import type { PlayerInput } from "@/db/players";
-import type { LineupSlot, Player, Roster, UnitWithPlayers } from "@/db/types";
+import type { LineupSlot, OverallEntry, Player, Roster, UnitWithPlayers } from "@/db/types";
 import { useFranchiseIdParam } from "@/hooks/useFranchiseIdParam";
+import { useOverallHistory } from "@/hooks/useOverallHistory";
+import { useDeleteOverallEntry } from "@/hooks/useOverallHistoryMutations";
 import {
   useAddPlayer,
   useMovePlayer,
@@ -84,6 +86,8 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
   const transferPlayer = useTransferPlayer(franchiseId);
   const setUnitSpot = useSetUnitSpot(franchiseId);
   const clearUnitSpot = useClearUnitSpot(franchiseId);
+  const history = useOverallHistory(franchiseId, form?.mode === "edit" ? { playerId: form.player.id } : null);
+  const deleteOverallEntry = useDeleteOverallEntry(franchiseId);
 
   const query = view === "lines" ? players : units;
   const teamPlayers = players.data ?? [];
@@ -137,6 +141,17 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
         text: "Release",
         style: "destructive",
         onPress: () => releasePlayer.mutate(player.id, { onError: showSaveError }),
+      },
+    ]);
+  };
+
+  const confirmRemoveOverall = (entry: OverallEntry) => {
+    Alert.alert(`Remove ${entry.overall} from the history?`, undefined, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Remove",
+        style: "destructive",
+        onPress: () => deleteOverallEntry.mutate(entry.id, { onError: showSaveError }),
       },
     ]);
   };
@@ -243,6 +258,8 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
             : NEW_PLAYER
         }
         saving={addPlayer.isPending || updatePlayer.isPending}
+        history={history.data ?? []}
+        onRemoveHistoryEntry={confirmRemoveOverall}
         onSubmit={submitForm}
         onCancel={() => setForm(null)}
       />
