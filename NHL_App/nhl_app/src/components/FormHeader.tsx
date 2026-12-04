@@ -13,7 +13,7 @@ const SAVE = { ...SIDE, minHeight: 40, borderRadius: 999 } as const;
 export function FormHeader({ title, saving, onCancel, onSave }: FormHeaderProps) {
   const { colors } = useTheme();
   return (
-    <View style={[HEADER, { backgroundColor: colors.surface, borderBottomWidth: 1, borderColor: colors.line }]}>
+    <View style={[HEADER, { paddingTop: 23, backgroundColor: colors.surface, borderBottomWidth: 1, borderColor: colors.line }]}>
       <Pressable onPress={onCancel} accessibilityRole="button" style={SIDE} className="active:opacity-60">
         <Text style={{ fontSize: 17, color: colors.muted }}>Cancel</Text>
       </Pressable>
