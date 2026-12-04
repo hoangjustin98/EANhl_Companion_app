@@ -15,7 +15,7 @@ import { SegmentedControl } from "@/components/SegmentedControl";
 import { StatusView } from "@/components/StatusView";
 import { useTheme } from "@/components/ThemeProvider";
 import type { PickInput, ProspectInput } from "@/db/drafts";
-import type { DraftClassWithItems, DraftPick, Franchise, Prospect, Roster } from "@/db/types";
+import type { DraftClassWithItems, DraftPick, Franchise, OverallEntry, Prospect, Roster } from "@/db/types";
 import { useDraftClasses } from "@/hooks/useDraftClasses";
 import {
   useAddDraftClass,
@@ -32,6 +32,8 @@ import {
 } from "@/hooks/useDraftMutations";
 import { useFranchise } from "@/hooks/useFranchise";
 import { useFranchiseIdParam } from "@/hooks/useFranchiseIdParam";
+import { useOverallHistory } from "@/hooks/useOverallHistory";
+import { useDeleteOverallEntry } from "@/hooks/useOverallHistoryMutations";
 import { canJoinTeam, toRoundPick } from "@/lib/draft";
 
 const LEAGUE_OPTIONS = [
@@ -96,6 +98,9 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
   const updateProspect = useUpdateProspect(franchise.id);
   const deleteProspect = useDeleteProspect(franchise.id);
   const signProspect = useSignProspect(franchise.id);
+  const editedProspect = form?.kind === "prospect" ? form.prospect : null;
+  const history = useOverallHistory(franchise.id, editedProspect ? { prospectId: editedProspect.id } : null);
+  const deleteOverallEntry = useDeleteOverallEntry(franchise.id);
 
   // Falls back to the first class when nothing is chosen yet or the chosen one was deleted.
   const selected = classes.find((c) => c.id === selectedId) ?? classes[0] ?? null;
@@ -163,6 +168,17 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
     Alert.alert(`Delete ${prospect.name}?`, undefined, [
       { text: "Cancel", style: "cancel" },
       { text: "Delete", style: "destructive", onPress: () => deleteProspect.mutate(prospect.id, { onError: showSaveError }) },
+    ]);
+  };
+
+  const confirmRemoveOverall = (entry: OverallEntry) => {
+    Alert.alert(`Remove ${entry.overall} from the history?`, undefined, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Remove",
+        style: "destructive",
+        onPress: () => deleteOverallEntry.mutate(entry.id, { onError: showSaveError }),
+      },
     ]);
   };
 
@@ -348,6 +364,8 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
         initialPickId={form?.kind === "prospect" ? (form.pickId ?? null) : null}
         openPicks={openPicksFor(form?.kind === "prospect" ? form.prospect : null)}
         saving={addProspect.isPending || updateProspect.isPending}
+        history={history.data ?? []}
+        onRemoveHistoryEntry={confirmRemoveOverall}
         onSubmit={submitProspect}
         onCancel={closeForm}
       />

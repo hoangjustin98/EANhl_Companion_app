@@ -18,6 +18,7 @@ module.exports = {
         "on-accent": "#FFFFFF",
         danger: "#DC2626",
         warning: "#B45309",
+        success: "#15803D",
       },
     },
   },

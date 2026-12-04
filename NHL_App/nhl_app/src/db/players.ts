@@ -46,16 +46,21 @@ export async function updatePlayer(
     line: player.line,
     slot: player.slot,
   };
-  await db.runAsync(
-    `UPDATE players SET name = ?, position = ?, overall = ?, role = ?, line = ?, slot = ? WHERE id = ?`,
-    input.name,
-    input.position,
-    input.overall,
-    spot.role,
-    spot.line,
-    spot.slot,
-    player.id,
-  );
+  await db.withTransactionAsync(async () => {
+    if (input.overall !== player.overall) {
+      await db.runAsync("INSERT INTO overall_history (player_id, overall) VALUES (?, ?)", player.id, player.overall);
+    }
+    await db.runAsync(
+      `UPDATE players SET name = ?, position = ?, overall = ?, role = ?, line = ?, slot = ? WHERE id = ?`,
+      input.name,
+      input.position,
+      input.overall,
+      spot.role,
+      spot.line,
+      spot.slot,
+      player.id,
+    );
+  });
 }
 
 export async function releasePlayer(db: SQLiteDatabase, playerId: number): Promise<void> {

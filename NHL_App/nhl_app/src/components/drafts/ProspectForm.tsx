@@ -4,8 +4,9 @@ import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, Vie
 import { Chip } from "@/components/Chip";
 import { FormHeader } from "@/components/FormHeader";
 import { BODY, CHIPS, FIELD, INPUT, INPUT_FOCUSED, PLACEHOLDER_COLOR } from "@/components/formStyles";
+import { OverallHistory } from "@/components/OverallHistory";
 import type { ProspectInput } from "@/db/drafts";
-import type { Position, PotentialConfidence, Prospect } from "@/db/types";
+import type { OverallEntry, Position, PotentialConfidence, Prospect } from "@/db/types";
 import { potentialsFor } from "@/lib/draft";
 
 const POSITIONS: Position[] = ["LW", "C", "RW", "LD", "RD", "L/RD", "G"];
@@ -24,6 +25,9 @@ type ProspectFormProps = {
   /** Picks in the class with no other prospect on them. */
   openPicks: PickOption[];
   saving: boolean;
+  /** Past overalls of the prospect being edited, newest first; empty when adding one. */
+  history: OverallEntry[];
+  onRemoveHistoryEntry: (entry: OverallEntry) => void;
   onSubmit: (input: ProspectInput) => void;
   onCancel: () => void;
 };
@@ -43,6 +47,8 @@ function ProspectFields({
   initialPickId,
   openPicks,
   saving,
+  history,
+  onRemoveHistoryEntry,
   onSubmit,
   onCancel,
 }: Omit<ProspectFormProps, "visible">) {
@@ -133,6 +139,7 @@ function ProspectFields({
             style={[INPUT, { width: 120 }, focused === "overall" && INPUT_FOCUSED]}
           />
           {error(overallError)}
+          <OverallHistory entries={history} onRemove={onRemoveHistoryEntry} />
         </View>
 
         <View style={FIELD}>

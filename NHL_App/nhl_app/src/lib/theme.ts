@@ -12,6 +12,7 @@ export type Palette = {
   onAccent: string;
   danger: string;
   warning: string;
+  success: string;
 };
 
 export const DEFAULT_TEAM_COLOR = "#2563EB";
@@ -29,6 +30,7 @@ export const COLORS: Palette = {
   onAccent: "#FFFFFF",
   danger: "#DC2626",
   warning: "#B45309",
+  success: "#15803D",
 };
 
 export type TeamPreset = { label: string; primary: string; secondary: string | null };

@@ -9,6 +9,7 @@ const PLAYER_COLUMNS = `
   p.name,
   p.position,
   p.overall,
+  (SELECT h.overall FROM overall_history h WHERE h.player_id = p.id ORDER BY h.id DESC LIMIT 1) AS previousOverall,
   p.role,
   p.line,
   p.slot
