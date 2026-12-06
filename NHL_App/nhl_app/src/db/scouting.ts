@@ -139,7 +139,3 @@ export async function deleteReminder(db: SQLiteDatabase, reminderId: number): Pr
 export async function setReminderDone(db: SQLiteDatabase, reminderId: number, done: boolean): Promise<void> {
   await db.runAsync("UPDATE scouting_reminders SET done = ? WHERE id = ?", done ? 1 : 0, reminderId);
 }
-
-export async function startNewSeason(db: SQLiteDatabase, franchiseId: number): Promise<void> {
-  await db.runAsync("UPDATE scouting_reminders SET done = 0 WHERE franchise_id = ?", franchiseId);
-}

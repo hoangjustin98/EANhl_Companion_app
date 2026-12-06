@@ -19,6 +19,7 @@ export type ProspectInput = {
   name: string;
   position: Position;
   overall: number;
+  age: number | null;
   potential: string;
   confidence: PotentialConfidence | null;
   draftPickId: number | null;
@@ -49,6 +50,7 @@ export async function getDraftClasses(db: SQLiteDatabase, franchiseId: number): 
        p.position,
        p.overall,
        (SELECT h.overall FROM overall_history h WHERE h.prospect_id = p.id ORDER BY h.id DESC LIMIT 1) AS previousOverall,
+       p.age,
        p.potential,
        p.confidence
      FROM prospects p
@@ -110,13 +112,14 @@ export async function deletePick(db: SQLiteDatabase, pickId: number): Promise<vo
 
 export async function addProspect(db: SQLiteDatabase, classId: number, input: ProspectInput): Promise<void> {
   await db.runAsync(
-    `INSERT INTO prospects (draft_class_id, draft_pick_id, name, position, overall, potential, confidence)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO prospects (draft_class_id, draft_pick_id, name, position, overall, age, potential, confidence)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     classId,
     input.draftPickId,
     input.name,
     input.position,
     input.overall,
+    input.age,
     input.potential,
     input.confidence,
   );
@@ -133,12 +136,13 @@ export async function updateProspect(db: SQLiteDatabase, prospectId: number, inp
     }
     await db.runAsync(
       `UPDATE prospects
-       SET draft_pick_id = ?, name = ?, position = ?, overall = ?, potential = ?, confidence = ?
+       SET draft_pick_id = ?, name = ?, position = ?, overall = ?, age = ?, potential = ?, confidence = ?
        WHERE id = ?`,
       input.draftPickId,
       input.name,
       input.position,
       input.overall,
+      input.age,
       input.potential,
       input.confidence,
       prospectId,
@@ -167,13 +171,16 @@ export async function signProspect(
   const spot = placementForNewPlayer(players, prospect.position);
   await db.withTransactionAsync(async () => {
     const result = await db.runAsync(
-      `INSERT INTO players (franchise_id, roster, name, position, overall, role, line, slot)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO players (franchise_id, roster, name, position, overall, age, potential, confidence, role, line, slot)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       franchiseId,
       roster,
       prospect.name,
       prospect.position,
       prospect.overall,
+      prospect.age,
+      prospect.potential,
+      prospect.confidence,
       spot.role,
       spot.line,
       spot.slot,

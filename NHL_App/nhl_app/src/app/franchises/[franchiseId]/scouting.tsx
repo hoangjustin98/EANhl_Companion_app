@@ -11,6 +11,7 @@ import { StatusView } from "@/components/StatusView";
 import type { ReminderInput, ScoutInput } from "@/db/scouting";
 import type { Scout, Scouting, ScoutingReminder } from "@/db/types";
 import { useFranchiseIdParam } from "@/hooks/useFranchiseIdParam";
+import { useStartNewSeason } from "@/hooks/useFranchiseMutations";
 import { useScouting } from "@/hooks/useScouting";
 import {
   useAddReminder,
@@ -20,7 +21,6 @@ import {
   useReleaseScout,
   useSetReminderDone,
   useSetUpScouting,
-  useStartNewSeason,
   useUpdateReminder,
   useUpdateScout,
 } from "@/hooks/useScoutingMutations";
@@ -32,6 +32,7 @@ import {
   SCOUTING_AREAS,
   SCOUTING_REGIONS,
 } from "@/lib/scouting";
+import { NEW_SEASON_MESSAGE } from "@/lib/season";
 import { COLORS } from "@/lib/theme";
 
 // Plain styles: the contentContainerClassName spacing didn't show on the phone.
@@ -140,7 +141,7 @@ function ScoutingView({ franchiseId, data }: { franchiseId: number; data: Scouti
   };
 
   const confirmNewSeason = () => {
-    Alert.alert("Start a new season?", "All reminders will be unchecked.", [
+    Alert.alert("Start a new season?", NEW_SEASON_MESSAGE, [
       { text: "Cancel", style: "cancel" },
       { text: "Start", onPress: () => startNewSeason.mutate(undefined, { onError: showSaveError }) },
     ]);
@@ -263,16 +264,14 @@ function ScoutingView({ franchiseId, data }: { franchiseId: number; data: Scouti
             block
             onPress={() => setForm({ kind: "reminder", reminder: null })}
           />
-          {reminders.length > 0 ? (
-            <Pressable
-              onPress={confirmNewSeason}
-              accessibilityRole="button"
-              style={NEUTRAL_BUTTON}
-              className="bg-surface active:opacity-60"
-            >
-              <Text className="text-base font-semibold text-muted">Start new season</Text>
-            </Pressable>
-          ) : null}
+          <Pressable
+            onPress={confirmNewSeason}
+            accessibilityRole="button"
+            style={NEUTRAL_BUTTON}
+            className="bg-surface active:opacity-60"
+          >
+            <Text className="text-base font-semibold text-muted">Start new season</Text>
+          </Pressable>
         </View>
       </ScrollView>
 

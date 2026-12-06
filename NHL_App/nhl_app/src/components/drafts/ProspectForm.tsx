@@ -7,10 +7,10 @@ import { BODY, CHIPS, FIELD, INPUT, INPUT_FOCUSED, PLACEHOLDER_COLOR } from "@/c
 import { OverallHistory } from "@/components/OverallHistory";
 import type { ProspectInput } from "@/db/drafts";
 import type { OverallEntry, Position, PotentialConfidence, Prospect } from "@/db/types";
-import { potentialsFor } from "@/lib/draft";
+import { validateAge } from "@/lib/age";
+import { CONFIDENCES, potentialsFor } from "@/lib/draft";
 
 const POSITIONS: Position[] = ["LW", "C", "RW", "LD", "RD", "L/RD", "G"];
-const CONFIDENCES: PotentialConfidence[] = ["Low", "Med", "High"];
 const MAX_NAME_LENGTH = 30;
 
 type PickOption = { id: number; overallPick: number };
@@ -55,10 +55,11 @@ function ProspectFields({
   const [name, setName] = useState(prospect?.name ?? "");
   const [position, setPosition] = useState<Position | null>(prospect?.position ?? null);
   const [overallText, setOverallText] = useState(prospect?.overall != null ? String(prospect.overall) : "");
+  const [ageText, setAgeText] = useState(prospect?.age != null ? String(prospect.age) : "");
   const [potential, setPotential] = useState<string | null>(prospect?.potential ?? null);
   const [confidence, setConfidence] = useState<PotentialConfidence | null>(prospect?.confidence ?? null);
   const [pickId, setPickId] = useState<number | null>(prospect ? prospect.draftPickId : initialPickId);
-  const [focused, setFocused] = useState<"name" | "overall" | null>(null);
+  const [focused, setFocused] = useState<"name" | "age" | "overall" | null>(null);
   const [showErrors, setShowErrors] = useState(false);
 
   const potentials = position ? potentialsFor(position) : [];
@@ -71,6 +72,10 @@ function ProspectFields({
       ? "Overall must be 0–99"
       : null;
   const potentialError = potential === null || !potentials.includes(potential) ? "Choose a potential" : null;
+  // Prospects from before ages were tracked may keep a blank age.
+  const ageError = validateAge(ageText, prospect === null || prospect.age !== null);
+  const confidenceError =
+    confidence === null && (prospect === null || prospect.confidence !== null) ? "Choose a confidence" : null;
 
   const choosePosition = (next: Position) => {
     setPosition(next);
@@ -81,11 +86,21 @@ function ProspectFields({
   };
 
   const save = () => {
-    if (nameError || positionError || overallError || potentialError || position === null || potential === null) {
+    if (
+      nameError ||
+      positionError ||
+      overallError ||
+      ageError ||
+      potentialError ||
+      confidenceError ||
+      position === null ||
+      potential === null
+    ) {
       setShowErrors(true);
       return;
     }
-    onSubmit({ name: trimmedName, position, overall, potential, confidence, draftPickId: pickId });
+    const age = ageText.trim() === "" ? null : Number(ageText);
+    onSubmit({ name: trimmedName, position, overall, age, potential, confidence, draftPickId: pickId });
   };
 
   const error = (message: string | null) =>
@@ -125,6 +140,23 @@ function ProspectFields({
         </View>
 
         <View style={FIELD}>
+          <Text className="text-base font-semibold text-muted">Age</Text>
+          <TextInput
+            value={ageText}
+            onChangeText={setAgeText}
+            keyboardType="number-pad"
+            maxLength={2}
+            textAlign="center"
+            placeholder="15–50"
+            placeholderTextColor={PLACEHOLDER_COLOR}
+            onFocus={() => setFocused("age")}
+            onBlur={() => setFocused(null)}
+            style={[INPUT, { width: 120 }, focused === "age" && INPUT_FOCUSED]}
+          />
+          {error(ageError)}
+        </View>
+
+        <View style={FIELD}>
           <Text className="text-base font-semibold text-muted">Overall</Text>
           <TextInput
             value={overallText}
@@ -157,17 +189,13 @@ function ProspectFields({
         </View>
 
         <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Confidence (optional)</Text>
+          <Text className="text-base font-semibold text-muted">Confidence</Text>
           <View style={CHIPS}>
             {CONFIDENCES.map((option) => (
-              <Chip
-                key={option}
-                label={option}
-                selected={option === confidence}
-                onPress={() => setConfidence(option === confidence ? null : option)}
-              />
+              <Chip key={option} label={option} selected={option === confidence} onPress={() => setConfidence(option)} />
             ))}
           </View>
+          {error(confidenceError)}
         </View>
 
         <View style={FIELD}>

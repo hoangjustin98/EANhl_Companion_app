@@ -5,6 +5,7 @@ import {
   createFranchise,
   deleteFranchise,
   setFranchiseNotes,
+  startNewSeason,
   updateFranchise,
   type FranchiseInput,
 } from "@/db/franchises";
@@ -43,6 +44,12 @@ export function useSetFranchiseNotes(franchiseId: number) {
     mutationFn: (notes: string) => setFranchiseNotes(db, franchiseId, notes),
     onSuccess: refresh,
   });
+}
+
+export function useStartNewSeason(franchiseId: number) {
+  const db = useSQLiteContext();
+  const refresh = useRefreshFranchise(franchiseId);
+  return useMutation({ mutationFn: () => startNewSeason(db, franchiseId), onSuccess: refresh });
 }
 
 export function useDeleteFranchise() {
