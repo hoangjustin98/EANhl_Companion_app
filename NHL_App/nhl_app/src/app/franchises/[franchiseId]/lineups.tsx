@@ -9,6 +9,7 @@ import { SlotSheet, type SheetActionItem, type SheetCandidate } from "@/componen
 import { UnitCard } from "@/components/lineups/UnitCard";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { StatusView } from "@/components/StatusView";
+import { EditTheme } from "@/components/ThemeProvider";
 import type { PlayerInput } from "@/db/players";
 import type { LineupSlot, OverallEntry, Player, Roster, UnitWithPlayers } from "@/db/types";
 import { useFranchiseIdParam } from "@/hooks/useFranchiseIdParam";
@@ -226,27 +227,31 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
         <SegmentedControl options={ROSTER_OPTIONS} value={roster} onChange={setRoster} />
         <SegmentedControl options={VIEW_OPTIONS} value={view} onChange={changeView} />
         <View style={EDIT_CONTROLS}>
-          <Button
-            label={editing ? "Done" : "Edit"}
-            variant={editing ? "primary" : "outline"}
-            onPress={() => setEditing(!editing)}
-          />
-          {editing && view === "lines" ? (
-            <Button label="+ Add player" variant="outline" onPress={() => setForm({ mode: "add" })} />
-          ) : null}
+          <EditTheme active={editing}>
+            <Button
+              label={editing ? "Done" : "Edit"}
+              variant={editing ? "primary" : "outline"}
+              onPress={() => setEditing(!editing)}
+            />
+            {editing && view === "lines" ? (
+              <Button label="+ Add player" variant="outline" onPress={() => setForm({ mode: "add" })} />
+            ) : null}
+          </EditTheme>
           <Button label="Start new season" variant="outline" onPress={confirmNewSeason} />
         </View>
       </View>
 
-      {query.isPending ? (
-        <StatusView kind="loading" />
-      ) : query.error ? (
-        <StatusView kind="error" message="Couldn't load this lineup." detail={query.error.message} />
-      ) : view === "lines" ? (
-        <LinesView players={teamPlayers} editing={editing} onPressSpot={setSheet} />
-      ) : (
-        <SpecialTeamsView units={units.data ?? []} editing={editing} onPressSpot={setSheet} />
-      )}
+      <EditTheme active={editing}>
+        {query.isPending ? (
+          <StatusView kind="loading" />
+        ) : query.error ? (
+          <StatusView kind="error" message="Couldn't load this lineup." detail={query.error.message} />
+        ) : view === "lines" ? (
+          <LinesView players={teamPlayers} editing={editing} onPressSpot={setSheet} />
+        ) : (
+          <SpecialTeamsView units={units.data ?? []} editing={editing} onPressSpot={setSheet} />
+        )}
+      </EditTheme>
 
       <SlotSheet
         visible={sheet !== null}

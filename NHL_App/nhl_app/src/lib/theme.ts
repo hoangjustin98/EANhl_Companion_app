@@ -106,3 +106,13 @@ export function teamAccent(primary: string, secondary: string | null): string {
     .reduce((a, b) => (contrast(b, COLORS.surface) > contrast(a, COLORS.surface) ? b : a));
   return contrast(best, COLORS.surface) >= MIN_ACCENT_CONTRAST ? best : COLORS.accent;
 }
+
+// Below this a colour is close enough to white to vanish on the cards.
+const MIN_EDIT_CONTRAST = 1.25;
+
+/** The colour for edit-mode highlights: the secondary, even a light one, unless it's nearly white. */
+export function editAccent(primary: string, secondary: string | null): string {
+  return secondary !== null && contrast(secondary, COLORS.surface) >= MIN_EDIT_CONTRAST
+    ? secondary
+    : teamAccent(primary, secondary);
+}
