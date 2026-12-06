@@ -286,6 +286,28 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE players ADD COLUMN age INTEGER CHECK (age BETWEEN 15 AND 99);
   ALTER TABLE prospects ADD COLUMN age INTEGER CHECK (age BETWEEN 15 AND 99);
   `,
+  // Players get a potential and confidence; prospects are rebuilt so confidence can be Exact.
+  `
+  ALTER TABLE players ADD COLUMN potential TEXT;
+  ALTER TABLE players ADD COLUMN confidence TEXT CHECK (confidence IN ('Low', 'Med', 'High', 'Exact'));
+
+  CREATE TABLE prospects_new (
+    id INTEGER PRIMARY KEY,
+    draft_class_id INTEGER NOT NULL REFERENCES draft_classes(id) ON DELETE CASCADE,
+    draft_pick_id INTEGER UNIQUE REFERENCES draft_picks(id) ON DELETE SET NULL,
+    name TEXT NOT NULL,
+    position TEXT CHECK (position IN ('LW', 'C', 'RW', 'LD', 'RD', 'L/RD', 'G')),
+    overall INTEGER CHECK (overall BETWEEN 0 AND 99),
+    potential TEXT,
+    confidence TEXT CHECK (confidence IN ('Low', 'Med', 'High', 'Exact')),
+    age INTEGER CHECK (age BETWEEN 15 AND 99)
+  );
+  INSERT INTO prospects_new (id, draft_class_id, draft_pick_id, name, position, overall, potential, confidence, age)
+  SELECT id, draft_class_id, draft_pick_id, name, position, overall, potential, confidence, age FROM prospects;
+  DROP TABLE prospects;
+  ALTER TABLE prospects_new RENAME TO prospects;
+  CREATE INDEX prospects_class ON prospects(draft_class_id);
+  `,
 ];
 
 export async function migrateDb(db: SQLiteDatabase): Promise<void> {

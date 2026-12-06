@@ -171,14 +171,16 @@ export async function signProspect(
   const spot = placementForNewPlayer(players, prospect.position);
   await db.withTransactionAsync(async () => {
     const result = await db.runAsync(
-      `INSERT INTO players (franchise_id, roster, name, position, overall, age, role, line, slot)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO players (franchise_id, roster, name, position, overall, age, potential, confidence, role, line, slot)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       franchiseId,
       roster,
       prospect.name,
       prospect.position,
       prospect.overall,
       prospect.age,
+      prospect.potential,
+      prospect.confidence,
       spot.role,
       spot.line,
       spot.slot,

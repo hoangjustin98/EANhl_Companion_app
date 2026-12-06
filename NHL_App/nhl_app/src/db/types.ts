@@ -35,6 +35,8 @@ export type Player = {
   previousOverall: number | null;
   /** Null for players added before ages were tracked. */
   age: number | null;
+  potential: string | null;
+  confidence: PotentialConfidence | null;
   role: PlayerRole;
   line: number | null;
   slot: LineupSlot | null;
@@ -73,7 +75,7 @@ export type DraftPick = {
   note: string | null;
 };
 
-export type PotentialConfidence = "Low" | "Med" | "High";
+export type PotentialConfidence = "Low" | "Med" | "High" | "Exact";
 
 /** A drafted or signed player not yet on a team. Details are null for names imported before prospects existed. */
 export type Prospect = {

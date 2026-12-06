@@ -8,10 +8,9 @@ import { OverallHistory } from "@/components/OverallHistory";
 import type { ProspectInput } from "@/db/drafts";
 import type { OverallEntry, Position, PotentialConfidence, Prospect } from "@/db/types";
 import { validateAge } from "@/lib/age";
-import { potentialsFor } from "@/lib/draft";
+import { CONFIDENCES, potentialsFor } from "@/lib/draft";
 
 const POSITIONS: Position[] = ["LW", "C", "RW", "LD", "RD", "L/RD", "G"];
-const CONFIDENCES: PotentialConfidence[] = ["Low", "Med", "High"];
 const MAX_NAME_LENGTH = 30;
 
 type PickOption = { id: number; overallPick: number };
@@ -75,6 +74,8 @@ function ProspectFields({
   const potentialError = potential === null || !potentials.includes(potential) ? "Choose a potential" : null;
   // Prospects from before ages were tracked may keep a blank age.
   const ageError = validateAge(ageText, prospect === null || prospect.age !== null);
+  const confidenceError =
+    confidence === null && (prospect === null || prospect.confidence !== null) ? "Choose a confidence" : null;
 
   const choosePosition = (next: Position) => {
     setPosition(next);
@@ -91,6 +92,7 @@ function ProspectFields({
       overallError ||
       ageError ||
       potentialError ||
+      confidenceError ||
       position === null ||
       potential === null
     ) {
@@ -187,17 +189,13 @@ function ProspectFields({
         </View>
 
         <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Confidence (optional)</Text>
+          <Text className="text-base font-semibold text-muted">Confidence</Text>
           <View style={CHIPS}>
             {CONFIDENCES.map((option) => (
-              <Chip
-                key={option}
-                label={option}
-                selected={option === confidence}
-                onPress={() => setConfidence(option === confidence ? null : option)}
-              />
+              <Chip key={option} label={option} selected={option === confidence} onPress={() => setConfidence(option)} />
             ))}
           </View>
+          {error(confidenceError)}
         </View>
 
         <View style={FIELD}>

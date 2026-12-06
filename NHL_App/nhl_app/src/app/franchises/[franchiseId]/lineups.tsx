@@ -50,7 +50,7 @@ const SPECIAL_TEAMS_CONTENT = { gap: 12, padding: 16, paddingTop: 8 } as const;
 // Wraps so Done, + Add player and Start new season still fit on a narrow phone.
 const EDIT_CONTROLS = { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 12 } as const;
 
-const NEW_PLAYER: PlayerInput = { name: "", position: "C", overall: 0, age: null };
+const NEW_PLAYER: PlayerInput = { name: "", position: "C", overall: 0, age: null, potential: null, confidence: null };
 
 /**
  * What was tapped. In the lineup: a slot, starter or backup (`target`), or a player on the
@@ -271,6 +271,8 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
                 position: form.player.position,
                 overall: form.player.overall,
                 age: form.player.age,
+                potential: form.player.potential,
+                confidence: form.player.confidence,
               }
             : NEW_PLAYER
         }

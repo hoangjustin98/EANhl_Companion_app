@@ -1,4 +1,4 @@
-import type { LeagueSize, Position, Prospect } from "@/db/types";
+import type { LeagueSize, Position, PotentialConfidence, Prospect } from "@/db/types";
 
 import { positionGroup, type PositionGroup } from "./lineupMoves";
 
@@ -27,6 +27,8 @@ export const POTENTIALS: Record<PositionGroup, readonly string[]> = {
   D: ["Franchise", "Elite", "Top 4", "Top 6", "7th D", "Minor Top 4", "Minor Top 6", "Minor 7th D"],
   G: ["Franchise", "Elite", "Starter", "Fringe Starter", "Backup", "Minor Starter", "Minor Backup"],
 };
+
+export const CONFIDENCES: readonly PotentialConfidence[] = ["Low", "Med", "High", "Exact"];
 
 export function potentialsFor(position: Position): readonly string[] {
   return POTENTIALS[positionGroup(position)];
