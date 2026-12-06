@@ -11,7 +11,7 @@ import {
 import { getRoster } from "./lineups";
 import type { Player, Position, Roster } from "./types";
 
-export type PlayerInput = { name: string; position: Position; overall: number };
+export type PlayerInput = { name: string; position: Position; overall: number; age: number | null };
 
 export async function addPlayer(
   db: SQLiteDatabase,
@@ -22,13 +22,14 @@ export async function addPlayer(
   const players = await getRoster(db, franchiseId, roster);
   const spot = placementForNewPlayer(players, input.position);
   await db.runAsync(
-    `INSERT INTO players (franchise_id, roster, name, position, overall, role, line, slot)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO players (franchise_id, roster, name, position, overall, age, role, line, slot)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     franchiseId,
     roster,
     input.name,
     input.position,
     input.overall,
+    input.age,
     spot.role,
     spot.line,
     spot.slot,
@@ -51,10 +52,11 @@ export async function updatePlayer(
       await db.runAsync("INSERT INTO overall_history (player_id, overall) VALUES (?, ?)", player.id, player.overall);
     }
     await db.runAsync(
-      `UPDATE players SET name = ?, position = ?, overall = ?, role = ?, line = ?, slot = ? WHERE id = ?`,
+      `UPDATE players SET name = ?, position = ?, overall = ?, age = ?, role = ?, line = ?, slot = ? WHERE id = ?`,
       input.name,
       input.position,
       input.overall,
+      input.age,
       spot.role,
       spot.line,
       spot.slot,

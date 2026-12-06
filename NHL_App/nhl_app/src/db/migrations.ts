@@ -282,6 +282,10 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX overall_history_player ON overall_history (player_id);
   CREATE INDEX overall_history_prospect ON overall_history (prospect_id);
   `,
+  `
+  ALTER TABLE players ADD COLUMN age INTEGER CHECK (age BETWEEN 15 AND 99);
+  ALTER TABLE prospects ADD COLUMN age INTEGER CHECK (age BETWEEN 15 AND 99);
+  `,
 ];
 
 export async function migrateDb(db: SQLiteDatabase): Promise<void> {

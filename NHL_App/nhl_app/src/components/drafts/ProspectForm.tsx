@@ -7,6 +7,7 @@ import { BODY, CHIPS, FIELD, INPUT, INPUT_FOCUSED, PLACEHOLDER_COLOR } from "@/c
 import { OverallHistory } from "@/components/OverallHistory";
 import type { ProspectInput } from "@/db/drafts";
 import type { OverallEntry, Position, PotentialConfidence, Prospect } from "@/db/types";
+import { validateAge } from "@/lib/age";
 import { potentialsFor } from "@/lib/draft";
 
 const POSITIONS: Position[] = ["LW", "C", "RW", "LD", "RD", "L/RD", "G"];
@@ -55,10 +56,11 @@ function ProspectFields({
   const [name, setName] = useState(prospect?.name ?? "");
   const [position, setPosition] = useState<Position | null>(prospect?.position ?? null);
   const [overallText, setOverallText] = useState(prospect?.overall != null ? String(prospect.overall) : "");
+  const [ageText, setAgeText] = useState(prospect?.age != null ? String(prospect.age) : "");
   const [potential, setPotential] = useState<string | null>(prospect?.potential ?? null);
   const [confidence, setConfidence] = useState<PotentialConfidence | null>(prospect?.confidence ?? null);
   const [pickId, setPickId] = useState<number | null>(prospect ? prospect.draftPickId : initialPickId);
-  const [focused, setFocused] = useState<"name" | "overall" | null>(null);
+  const [focused, setFocused] = useState<"name" | "age" | "overall" | null>(null);
   const [showErrors, setShowErrors] = useState(false);
 
   const potentials = position ? potentialsFor(position) : [];
@@ -71,6 +73,8 @@ function ProspectFields({
       ? "Overall must be 0–99"
       : null;
   const potentialError = potential === null || !potentials.includes(potential) ? "Choose a potential" : null;
+  // Prospects from before ages were tracked may keep a blank age.
+  const ageError = validateAge(ageText, prospect === null || prospect.age !== null);
 
   const choosePosition = (next: Position) => {
     setPosition(next);
@@ -81,11 +85,20 @@ function ProspectFields({
   };
 
   const save = () => {
-    if (nameError || positionError || overallError || potentialError || position === null || potential === null) {
+    if (
+      nameError ||
+      positionError ||
+      overallError ||
+      ageError ||
+      potentialError ||
+      position === null ||
+      potential === null
+    ) {
       setShowErrors(true);
       return;
     }
-    onSubmit({ name: trimmedName, position, overall, potential, confidence, draftPickId: pickId });
+    const age = ageText.trim() === "" ? null : Number(ageText);
+    onSubmit({ name: trimmedName, position, overall, age, potential, confidence, draftPickId: pickId });
   };
 
   const error = (message: string | null) =>
@@ -122,6 +135,23 @@ function ProspectFields({
             ))}
           </View>
           {error(positionError)}
+        </View>
+
+        <View style={FIELD}>
+          <Text className="text-base font-semibold text-muted">Age</Text>
+          <TextInput
+            value={ageText}
+            onChangeText={setAgeText}
+            keyboardType="number-pad"
+            maxLength={2}
+            textAlign="center"
+            placeholder="15–50"
+            placeholderTextColor={PLACEHOLDER_COLOR}
+            onFocus={() => setFocused("age")}
+            onBlur={() => setFocused(null)}
+            style={[INPUT, { width: 120 }, focused === "age" && INPUT_FOCUSED]}
+          />
+          {error(ageError)}
         </View>
 
         <View style={FIELD}>

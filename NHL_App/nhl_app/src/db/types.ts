@@ -33,6 +33,8 @@ export type Player = {
   overall: number;
   /** The most recent past overall, or null when it has never changed. */
   previousOverall: number | null;
+  /** Null for players added before ages were tracked. */
+  age: number | null;
   role: PlayerRole;
   line: number | null;
   slot: LineupSlot | null;
@@ -82,6 +84,7 @@ export type Prospect = {
   position: Position | null;
   overall: number | null;
   previousOverall: number | null;
+  age: number | null;
   potential: string | null;
   confidence: PotentialConfidence | null;
 };

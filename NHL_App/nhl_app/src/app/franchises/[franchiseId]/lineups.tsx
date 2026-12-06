@@ -12,6 +12,7 @@ import { StatusView } from "@/components/StatusView";
 import type { PlayerInput } from "@/db/players";
 import type { LineupSlot, OverallEntry, Player, Roster, UnitWithPlayers } from "@/db/types";
 import { useFranchiseIdParam } from "@/hooks/useFranchiseIdParam";
+import { useStartNewSeason } from "@/hooks/useFranchiseMutations";
 import { useOverallHistory } from "@/hooks/useOverallHistory";
 import { useDeleteOverallEntry } from "@/hooks/useOverallHistoryMutations";
 import {
@@ -26,6 +27,7 @@ import { useSpecialTeams } from "@/hooks/useSpecialTeams";
 import { useClearUnitSpot, useSetUnitSpot } from "@/hooks/useSpecialTeamsMutations";
 import { buildLineup, fitsSlot } from "@/lib/lineup";
 import { isDressed, roleGroup, targetOf, type MoveTarget, type PositionGroup } from "@/lib/lineupMoves";
+import { NEW_SEASON_MESSAGE } from "@/lib/season";
 import { unitSpots } from "@/lib/specialTeams";
 
 type LineupView = "lines" | "specialTeams";
@@ -45,9 +47,10 @@ const GROUP_NAMES: Record<PositionGroup, string> = { F: "forwards", D: "defensem
 // Plain styles: the contentContainerClassName spacing didn't show on the phone.
 const LINES_CONTENT = { gap: 20, padding: 16, paddingTop: 8 } as const;
 const SPECIAL_TEAMS_CONTENT = { gap: 12, padding: 16, paddingTop: 8 } as const;
-const EDIT_CONTROLS = { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 12 } as const;
+// Wraps so Done, + Add player and Start new season still fit on a narrow phone.
+const EDIT_CONTROLS = { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 12 } as const;
 
-const NEW_PLAYER: PlayerInput = { name: "", position: "C", overall: 0 };
+const NEW_PLAYER: PlayerInput = { name: "", position: "C", overall: 0, age: null };
 
 /**
  * What was tapped. In the lineup: a slot, starter or backup (`target`), or a player on the
@@ -88,6 +91,7 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
   const clearUnitSpot = useClearUnitSpot(franchiseId);
   const history = useOverallHistory(franchiseId, form?.mode === "edit" ? { playerId: form.player.id } : null);
   const deleteOverallEntry = useDeleteOverallEntry(franchiseId);
+  const startNewSeason = useStartNewSeason(franchiseId);
 
   const query = view === "lines" ? players : units;
   const teamPlayers = players.data ?? [];
@@ -142,6 +146,13 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
         style: "destructive",
         onPress: () => releasePlayer.mutate(player.id, { onError: showSaveError }),
       },
+    ]);
+  };
+
+  const confirmNewSeason = () => {
+    Alert.alert("Start a new season?", NEW_SEASON_MESSAGE, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Start", onPress: () => startNewSeason.mutate(undefined, { onError: showSaveError }) },
     ]);
   };
 
@@ -223,6 +234,7 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
           {editing && view === "lines" ? (
             <Button label="+ Add player" variant="outline" onPress={() => setForm({ mode: "add" })} />
           ) : null}
+          <Button label="Start new season" variant="outline" onPress={confirmNewSeason} />
         </View>
       </View>
 
@@ -254,7 +266,12 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
         title={form?.mode === "edit" ? "Edit player" : `Add player to ${roster}`}
         initial={
           form?.mode === "edit"
-            ? { name: form.player.name, position: form.player.position, overall: form.player.overall }
+            ? {
+                name: form.player.name,
+                position: form.player.position,
+                overall: form.player.overall,
+                age: form.player.age,
+              }
             : NEW_PLAYER
         }
         saving={addPlayer.isPending || updatePlayer.isPending}

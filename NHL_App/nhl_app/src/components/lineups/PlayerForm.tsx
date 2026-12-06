@@ -7,6 +7,7 @@ import { BODY, CHIPS, FIELD, INPUT, INPUT_FOCUSED, PLACEHOLDER_COLOR } from "@/c
 import { OverallHistory } from "@/components/OverallHistory";
 import type { PlayerInput } from "@/db/players";
 import type { OverallEntry, Position } from "@/db/types";
+import { validateAge } from "@/lib/age";
 
 const POSITIONS: Position[] = ["LW", "C", "RW", "LD", "RD", "L/RD", "G"];
 const MAX_NAME_LENGTH = 30;
@@ -45,8 +46,9 @@ function FormFields({
   const [position, setPosition] = useState<Position>(initial.position);
   // A new player starts with a blank overall rather than 0.
   const [overallText, setOverallText] = useState(initial.name === "" ? "" : String(initial.overall));
+  const [ageText, setAgeText] = useState(initial.age !== null ? String(initial.age) : "");
   const [showErrors, setShowErrors] = useState(false);
-  const [focused, setFocused] = useState<"name" | "overall" | null>(null);
+  const [focused, setFocused] = useState<"name" | "age" | "overall" | null>(null);
 
   const trimmedName = name.trim();
   const overall = Number(overallText);
@@ -55,13 +57,15 @@ function FormFields({
     overallText.trim() === "" || !Number.isInteger(overall) || overall < 0 || overall > 99
       ? "Overall must be 0–99"
       : null;
+  // Players from before ages were tracked may keep a blank age.
+  const ageError = validateAge(ageText, initial.name === "" || initial.age !== null);
 
   const save = () => {
-    if (nameError || overallError) {
+    if (nameError || overallError || ageError) {
       setShowErrors(true);
       return;
     }
-    onSubmit({ name: trimmedName, position, overall });
+    onSubmit({ name: trimmedName, position, overall, age: ageText.trim() === "" ? null : Number(ageText) });
   };
 
   return (
@@ -95,6 +99,23 @@ function FormFields({
               <Chip key={option} label={option} selected={option === position} onPress={() => setPosition(option)} />
             ))}
           </View>
+        </View>
+
+        <View style={FIELD}>
+          <Text className="text-base font-semibold text-muted">Age</Text>
+          <TextInput
+            value={ageText}
+            onChangeText={setAgeText}
+            keyboardType="number-pad"
+            maxLength={2}
+            textAlign="center"
+            placeholder="15–50"
+            placeholderTextColor={PLACEHOLDER_COLOR}
+            onFocus={() => setFocused("age")}
+            onBlur={() => setFocused(null)}
+            style={[INPUT, { width: 120 }, focused === "age" && INPUT_FOCUSED]}
+          />
+          {showErrors && ageError ? <Text className="text-sm text-danger">{ageError}</Text> : null}
         </View>
 
         <View style={FIELD}>
