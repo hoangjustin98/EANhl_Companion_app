@@ -56,6 +56,7 @@ export function RegionCard({ title, areas, showAreaLabels, onPressScout }: Regio
                   >
                     <Text className="flex-1 text-base font-semibold text-fg" numberOfLines={1}>
                       {scout.name}
+                      {scout.overallGrade ? <Text className="font-normal text-muted"> · {scout.overallGrade}</Text> : null}
                     </Text>
                     {area === null ? null : grade ? (
                       <View style={[GRADE, { backgroundColor: colors.accent }]}>

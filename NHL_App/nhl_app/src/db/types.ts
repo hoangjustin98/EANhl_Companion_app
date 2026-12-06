@@ -105,6 +105,8 @@ export type Scout = {
   franchiseId: number;
   name: string;
   area: string | null;
+  /** The scout's own grade, apart from their area grades; null for scouts from before it was tracked. */
+  overallGrade: ScoutGrade | null;
   grades: Partial<Record<string, ScoutGrade>>;
 };
 
