@@ -308,6 +308,10 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE prospects_new RENAME TO prospects;
   CREATE INDEX prospects_class ON prospects(draft_class_id);
   `,
+  `
+  ALTER TABLE scouts ADD COLUMN overall_grade TEXT
+    CHECK (overall_grade IN ('A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-'));
+  `,
 ];
 
 export async function migrateDb(db: SQLiteDatabase): Promise<void> {

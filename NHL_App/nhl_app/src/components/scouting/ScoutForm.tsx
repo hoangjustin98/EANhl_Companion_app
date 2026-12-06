@@ -45,6 +45,7 @@ export function ScoutForm({ visible, ...props }: ScoutFormProps) {
 function ScoutFields({ title, scout, saving, onSubmit, onCancel }: Omit<ScoutFormProps, "visible">) {
   const [name, setName] = useState(scout?.name ?? "");
   const [area, setArea] = useState<string | null>(scout?.area ?? null);
+  const [overallGrade, setOverallGrade] = useState<ScoutGrade | null>(scout?.overallGrade ?? null);
   const [grades, setGrades] = useState<Partial<Record<string, ScoutGrade>>>(scout?.grades ?? {});
   const [openArea, setOpenArea] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
@@ -54,6 +55,9 @@ function ScoutFields({ title, scout, saving, onSubmit, onCancel }: Omit<ScoutFor
   const trimmedName = name.trim();
   const nameError = trimmedName === "" ? "Enter a name" : null;
   const gradeError = area !== null && !grades[area] ? `Choose a grade for ${area}` : null;
+  // Scouts hired before overall grades were tracked may keep it blank until it's first set.
+  const overallError =
+    overallGrade === null && (scout === null || scout.overallGrade !== null) ? "Choose an overall grade" : null;
 
   const setGrade = (gradeArea: string, grade: ScoutGrade | undefined) => {
     setGrades((current) => ({ ...current, [gradeArea]: grade }));
@@ -61,11 +65,11 @@ function ScoutFields({ title, scout, saving, onSubmit, onCancel }: Omit<ScoutFor
   };
 
   const save = () => {
-    if (nameError || gradeError) {
+    if (nameError || overallError || gradeError) {
       setShowErrors(true);
       return;
     }
-    onSubmit({ name: trimmedName, area, grades });
+    onSubmit({ name: trimmedName, area, overallGrade, grades });
   };
 
   return (
@@ -89,6 +93,16 @@ function ScoutFields({ title, scout, saving, onSubmit, onCancel }: Omit<ScoutFor
             style={[INPUT, { width: "100%" }, focused && INPUT_FOCUSED]}
           />
           {showErrors && nameError ? <Text className="text-sm text-danger">{nameError}</Text> : null}
+        </View>
+
+        <View style={FIELD}>
+          <Text className="text-base font-semibold text-muted">Overall grade</Text>
+          <View style={CHIPS}>
+            {SCOUT_GRADES.map((grade) => (
+              <Chip key={grade} label={grade} selected={grade === overallGrade} onPress={() => setOverallGrade(grade)} />
+            ))}
+          </View>
+          {showErrors && overallError ? <Text className="text-sm text-danger">{overallError}</Text> : null}
         </View>
 
         <View style={FIELD}>

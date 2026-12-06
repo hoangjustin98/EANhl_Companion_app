@@ -162,7 +162,15 @@ function ScoutingView({ franchiseId, data }: { franchiseId: number; data: Scouti
         onPress: () => {
           setSheet(null);
           updateScout.mutate(
-            { scoutId: scout.id, input: { name: scout.name, area, grades: { ...scout.grades, [area]: grade } } },
+            {
+              scoutId: scout.id,
+              input: {
+                name: scout.name,
+                area,
+                overallGrade: scout.overallGrade,
+                grades: { ...scout.grades, [area]: grade },
+              },
+            },
             { onError: showSaveError },
           );
         },

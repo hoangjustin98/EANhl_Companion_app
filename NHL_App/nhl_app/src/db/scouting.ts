@@ -4,14 +4,20 @@ import { DEFAULT_REMINDERS, MAX_SCOUTS, seasonSort } from "@/lib/scouting";
 
 import type { Scout, ScoutGrade, Scouting, ScoutingReminder } from "./types";
 
-export type ScoutInput = { name: string; area: string | null; grades: Partial<Record<string, ScoutGrade>> };
+export type ScoutInput = {
+  name: string;
+  area: string | null;
+  overallGrade: ScoutGrade | null;
+  grades: Partial<Record<string, ScoutGrade>>;
+};
 export type ReminderInput = { date: string; endDate: string | null; label: string; isFinal: boolean };
 
 type ReminderRow = Omit<ScoutingReminder, "isFinal" | "done"> & { isFinal: number; done: number };
 
 export async function getScouting(db: SQLiteDatabase, franchiseId: number): Promise<Scouting> {
   const scouts = await db.getAllAsync<Omit<Scout, "grades">>(
-    `SELECT id, franchise_id AS franchiseId, name, area FROM scouts WHERE franchise_id = ? ORDER BY name, id`,
+    `SELECT id, franchise_id AS franchiseId, name, area, overall_grade AS overallGrade
+     FROM scouts WHERE franchise_id = ? ORDER BY name, id`,
     franchiseId,
   );
   const grades = await db.getAllAsync<{ scoutId: number; area: string; grade: ScoutGrade }>(
@@ -57,10 +63,11 @@ export async function addScout(db: SQLiteDatabase, franchiseId: number, input: S
       throw new Error(`You already have ${MAX_SCOUTS} scouts.`);
     }
     const result = await db.runAsync(
-      "INSERT INTO scouts (franchise_id, name, area) VALUES (?, ?, ?)",
+      "INSERT INTO scouts (franchise_id, name, area, overall_grade) VALUES (?, ?, ?, ?)",
       franchiseId,
       input.name,
       input.area,
+      input.overallGrade,
     );
     await writeGrades(db, result.lastInsertRowId, input.grades);
   });
@@ -68,7 +75,13 @@ export async function addScout(db: SQLiteDatabase, franchiseId: number, input: S
 
 export async function updateScout(db: SQLiteDatabase, scoutId: number, input: ScoutInput): Promise<void> {
   await db.withTransactionAsync(async () => {
-    await db.runAsync("UPDATE scouts SET name = ?, area = ? WHERE id = ?", input.name, input.area, scoutId);
+    await db.runAsync(
+      "UPDATE scouts SET name = ?, area = ?, overall_grade = ? WHERE id = ?",
+      input.name,
+      input.area,
+      input.overallGrade,
+      scoutId,
+    );
     await writeGrades(db, scoutId, input.grades);
   });
 }
