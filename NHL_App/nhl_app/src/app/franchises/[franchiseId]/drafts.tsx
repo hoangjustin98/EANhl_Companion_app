@@ -35,6 +35,7 @@ import { useFranchiseIdParam } from "@/hooks/useFranchiseIdParam";
 import { useOverallHistory } from "@/hooks/useOverallHistory";
 import { useDeleteOverallEntry } from "@/hooks/useOverallHistoryMutations";
 import { canJoinTeam, toRoundPick } from "@/lib/draft";
+import { comparePositions } from "@/lib/lineup";
 
 const LEAGUE_OPTIONS = [
   { value: "32", label: "32 teams" },
@@ -311,7 +312,7 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
             {selected.prospects.length === 0 ? (
               <Text className="py-2 text-center text-base text-muted">No prospects in this class yet.</Text>
             ) : (
-              selected.prospects.map((prospect) => (
+              [...selected.prospects].sort(comparePositions).map((prospect) => (
                 <ProspectRow
                   key={prospect.id}
                   prospect={prospect}

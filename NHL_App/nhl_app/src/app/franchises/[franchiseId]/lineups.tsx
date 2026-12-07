@@ -26,7 +26,7 @@ import {
 import { useRoster } from "@/hooks/useRoster";
 import { useSpecialTeams } from "@/hooks/useSpecialTeams";
 import { useClearUnitSpot, useSetUnitSpot } from "@/hooks/useSpecialTeamsMutations";
-import { buildLineup, fitsSlot } from "@/lib/lineup";
+import { buildLineup, comparePositions, fitsSlot } from "@/lib/lineup";
 import { isDressed, roleGroup, targetOf, type MoveTarget, type PositionGroup } from "@/lib/lineupMoves";
 import { NEW_SEASON_MESSAGE } from "@/lib/season";
 import { unitSpots } from "@/lib/specialTeams";
@@ -302,13 +302,14 @@ function candidatesFor(sheet: SheetState, teamPlayers: Player[]): SheetCandidate
     return teamPlayers
       .filter((p) => roleGroup(p.role) !== "G" && p.id !== sheet.occupant?.id)
       // Lineup players first, then extras.
-      .sort((a, b) => Number(isDressed(b)) - Number(isDressed(a)))
+      .sort((a, b) => Number(isDressed(b)) - Number(isDressed(a)) || comparePositions(a, b))
       .map((p) => ({ player: p, where: inUnit.has(p.id) ? "In this unit" : whereLabel(p) }));
   }
   return teamPlayers
     .filter((p) => roleGroup(p.role) === sheet.group && p.id !== sheet.occupant?.id)
     // From the bench, only swapping with someone in the lineup changes anything.
     .filter((p) => sheet.target !== null || isDressed(p))
+    .sort(comparePositions)
     .map((p) => ({ player: p, where: whereLabel(p) }));
 }
 

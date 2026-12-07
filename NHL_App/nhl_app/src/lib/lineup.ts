@@ -1,4 +1,4 @@
-import type { Player } from "@/db/types";
+import type { Player, Position } from "@/db/types";
 
 export type ForwardLine = { line: number; LW: Player | null; C: Player | null; RW: Player | null };
 export type DefensePair = { line: number; LD: Player | null; RD: Player | null };
@@ -39,17 +39,27 @@ export function buildLineup(players: Player[]): Lineup {
       LD: inSlot(defense, line, "LD"),
       RD: inSlot(defense, line, "RD"),
     })),
-    extraForwards: players.filter((p) => p.role === "extra_forward"),
-    extraDefense: players.filter((p) => p.role === "extra_defense"),
+    extraForwards: players.filter((p) => p.role === "extra_forward").sort(comparePositions),
+    extraDefense: players.filter((p) => p.role === "extra_defense").sort(comparePositions),
     starter: players.find((p) => p.role === "starter") ?? null,
     backup: players.find((p) => p.role === "backup") ?? null,
-    extraGoalies: players.filter((p) => p.role === "extra_goalie"),
+    extraGoalies: players.filter((p) => p.role === "extra_goalie").sort(comparePositions),
   };
 }
 
-/** Whether a player's own position fits the slot they're in. L/RD fits either D slot. */
+export const POSITION_ORDER: readonly Position[] = ["C", "LW", "RW", "LD", "RD", "L/RD", "R/LD", "G"];
+
+type Sortable = { name: string; position: Position | null; overall: number | null };
+
+/** Orders players or prospects by position, then overall high to low, then name; missing details go last. */
+export function comparePositions(a: Sortable, b: Sortable): number {
+  const rank = (s: Sortable) => (s.position === null ? POSITION_ORDER.length : POSITION_ORDER.indexOf(s.position));
+  return rank(a) - rank(b) || (b.overall ?? -1) - (a.overall ?? -1) || a.name.localeCompare(b.name);
+}
+
+/** Whether a player's own position fits the slot they're in. L/RD and R/LD fit either D slot. */
 export function fitsSlot(player: Player, slot: string): boolean {
-  if (player.position === "L/RD") {
+  if (player.position === "L/RD" || player.position === "R/LD") {
     return slot === "LD" || slot === "RD";
   }
   return player.position === slot;
