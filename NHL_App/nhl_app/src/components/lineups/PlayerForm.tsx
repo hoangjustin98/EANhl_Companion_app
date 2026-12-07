@@ -10,7 +10,7 @@ import type { OverallEntry, Position, PotentialConfidence } from "@/db/types";
 import { validateAge } from "@/lib/age";
 import { CONFIDENCES, potentialsFor } from "@/lib/draft";
 
-const POSITIONS: Position[] = ["LW", "C", "RW", "LD", "RD", "L/RD", "G"];
+const POSITIONS: Position[] = ["LW", "C", "RW", "LD", "RD", "L/RD", "R/LD", "G"];
 const MAX_NAME_LENGTH = 30;
 
 type PlayerFormProps = {

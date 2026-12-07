@@ -1,6 +1,6 @@
 export type Roster = "NHL" | "AHL";
 export type LeagueSize = 32 | 33;
-export type Position = "LW" | "C" | "RW" | "LD" | "RD" | "L/RD" | "G";
+export type Position = "LW" | "C" | "RW" | "LD" | "RD" | "L/RD" | "R/LD" | "G";
 export type PlayerRole =
   | "forward"
   | "extra_forward"
