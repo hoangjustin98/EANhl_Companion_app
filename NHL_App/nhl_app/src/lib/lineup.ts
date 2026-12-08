@@ -47,6 +47,10 @@ export function buildLineup(players: Player[]): Lineup {
   };
 }
 
+/** Every position, in the order forms show them. */
+export const POSITIONS: readonly Position[] = ["LW", "C", "RW", "LD", "RD", "L/RD", "R/LD", "G"];
+
+/** Every position, in the order lists sort them. */
 export const POSITION_ORDER: readonly Position[] = ["C", "LW", "RW", "LD", "RD", "L/RD", "R/LD", "G"];
 
 type Sortable = { name: string; position: Position | null; overall: number | null };

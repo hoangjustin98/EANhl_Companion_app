@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
-import { confirmNewSeason, showSaveError } from "@/components/alerts";
+import { confirmDestructive, confirmNewSeason, showSaveError } from "@/components/alerts";
 import { Button } from "@/components/Button";
-import { SlotSheet, type SheetActionItem } from "@/components/lineups/SlotSheet";
 import { RegionCard } from "@/components/scouting/RegionCard";
 import { ReminderForm } from "@/components/scouting/ReminderForm";
 import { ReminderRow } from "@/components/scouting/ReminderRow";
 import { ScoutForm } from "@/components/scouting/ScoutForm";
+import { SlotSheet, type SheetActionItem } from "@/components/SlotSheet";
 import { StatusView } from "@/components/StatusView";
 import type { ReminderInput, ScoutInput } from "@/db/scouting";
 import type { Scout, Scouting, ScoutingReminder } from "@/db/types";
@@ -33,20 +33,11 @@ import {
   SCOUTING_AREAS,
   SCOUTING_REGIONS,
 } from "@/lib/scouting";
-import { COLORS } from "@/lib/theme";
 
 // Plain styles: the contentContainerClassName spacing didn't show on the phone.
 const CONTENT = { gap: 16, padding: 16, paddingTop: 8, paddingBottom: 48 } as const;
 const SECTION = { gap: 10 } as const;
 const HEADER = { alignItems: "center", gap: 8 } as const;
-const NEUTRAL_BUTTON = {
-  minHeight: 48,
-  alignItems: "center",
-  justifyContent: "center",
-  borderRadius: 12,
-  borderWidth: 1.5,
-  borderColor: COLORS.line,
-} as const;
 
 type SheetState =
   | { kind: "scout"; scout: Scout }
@@ -118,22 +109,20 @@ function ScoutingView({ franchiseId, data }: { franchiseId: number; data: Scouti
 
   const confirmRelease = (scout: Scout) => {
     setSheet(null);
-    Alert.alert(`Release ${scout.name}?`, undefined, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Release", style: "destructive", onPress: () => releaseScout.mutate(scout.id, { onError: showSaveError }) },
-    ]);
+    confirmDestructive({
+      title: `Release ${scout.name}?`,
+      action: "Release",
+      onConfirm: () => releaseScout.mutate(scout.id, { onError: showSaveError }),
+    });
   };
 
   const confirmDeleteReminder = (reminder: ScoutingReminder) => {
     setSheet(null);
-    Alert.alert(`Delete ${reminder.label}?`, undefined, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () => deleteReminder.mutate(reminder.id, { onError: showSaveError }),
-      },
-    ]);
+    confirmDestructive({
+      title: `Delete ${reminder.label}?`,
+      action: "Delete",
+      onConfirm: () => deleteReminder.mutate(reminder.id, { onError: showSaveError }),
+    });
   };
 
   const sheetActions = (): SheetActionItem[] => {
@@ -261,14 +250,12 @@ function ScoutingView({ franchiseId, data }: { franchiseId: number; data: Scouti
             block
             onPress={() => setForm({ kind: "reminder", reminder: null })}
           />
-          <Pressable
+          <Button
+            label="Start new season"
+            variant="neutral"
+            block
             onPress={() => confirmNewSeason(() => startNewSeason.mutate(undefined, { onError: showSaveError }))}
-            accessibilityRole="button"
-            style={NEUTRAL_BUTTON}
-            className="bg-surface active:opacity-60"
-          >
-            <Text className="text-base font-semibold text-muted">Start new season</Text>
-          </Pressable>
+          />
         </View>
       </ScrollView>
 

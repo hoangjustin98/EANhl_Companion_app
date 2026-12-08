@@ -5,16 +5,12 @@ import { FormField } from "@/components/FormField";
 import { FormInput } from "@/components/FormInput";
 import { FormModal, FormScreen } from "@/components/FormModal";
 import { TeamColorPicker, type TeamColors } from "@/components/franchises/TeamColorPicker";
-import { SegmentedControl } from "@/components/SegmentedControl";
+import { LeagueSizeControl } from "@/components/LeagueSizeControl";
 import type { FranchiseInput } from "@/db/franchises";
-import type { Franchise } from "@/db/types";
+import type { Franchise, LeagueSize } from "@/db/types";
 import { DEFAULT_TEAM_COLOR } from "@/lib/theme";
 
 const MAX_TEXT_LENGTH = 30;
-const LEAGUE_OPTIONS = [
-  { value: "32", label: "32 teams" },
-  { value: "33", label: "33 teams" },
-] as const;
 const FULL_WIDTH = { width: "100%" } as const;
 
 type FranchiseFormProps = {
@@ -38,7 +34,7 @@ export function FranchiseForm({ visible, ...props }: FranchiseFormProps) {
 function FranchiseFields({ title, franchise, saving, onSubmit, onCancel }: Omit<FranchiseFormProps, "visible">) {
   const [name, setName] = useState(franchise?.name ?? "");
   const [city, setCity] = useState(franchise?.city ?? "");
-  const [leagueSize, setLeagueSize] = useState<"32" | "33">(franchise?.leagueSize === 33 ? "33" : "32");
+  const [leagueSize, setLeagueSize] = useState<LeagueSize>(franchise?.leagueSize ?? 32);
   const [colors, setColors] = useState<TeamColors>({
     primary: franchise?.primaryColor ?? DEFAULT_TEAM_COLOR,
     secondary: franchise?.secondaryColor ?? null,
@@ -56,7 +52,7 @@ function FranchiseFields({ title, franchise, saving, onSubmit, onCancel }: Omit<
     onSubmit({
       name: trimmedName,
       city: city.trim() || null,
-      leagueSize: leagueSize === "33" ? 33 : 32,
+      leagueSize,
       primaryColor: colors.primary,
       secondaryColor: colors.secondary,
     });
@@ -89,7 +85,7 @@ function FranchiseFields({ title, franchise, saving, onSubmit, onCancel }: Omit<
 
       <FormField label="League size">
         <View style={FULL_WIDTH}>
-          <SegmentedControl options={LEAGUE_OPTIONS} value={leagueSize} onChange={setLeagueSize} />
+          <LeagueSizeControl value={leagueSize} onChange={setLeagueSize} />
         </View>
         <Text className="text-center text-sm text-muted">33 if you created a custom team.</Text>
       </FormField>

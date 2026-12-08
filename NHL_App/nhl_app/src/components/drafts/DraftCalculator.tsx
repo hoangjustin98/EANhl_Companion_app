@@ -7,17 +7,13 @@ import { FormInput } from "@/components/FormInput";
 import { INPUT } from "@/components/formStyles";
 import type { LeagueSize } from "@/db/types";
 import { DRAFT_ROUNDS, maxPick, toOverall, toRoundPick } from "@/lib/draft";
+import { parseWhole } from "@/lib/number";
 
 const CARD = { alignItems: "center", gap: 16, paddingHorizontal: 20, paddingVertical: 16 } as const;
 const ROW = { flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 12 } as const;
 const COLUMN = { alignItems: "center", gap: 6 } as const;
 // Same height as the inputs so the = sits level with their middle.
 const EQUALS = { height: INPUT.minHeight, justifyContent: "center" } as const;
-
-function parseWhole(text: string, min: number, max: number): number | null {
-  const value = Number(text);
-  return text.trim() !== "" && Number.isInteger(value) && value >= min && value <= max ? value : null;
-}
 
 /**
  * Converts an overall pick to its round and pick in round, and back. Only the side last typed

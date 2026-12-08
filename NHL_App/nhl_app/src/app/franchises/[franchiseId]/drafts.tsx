@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 
-import { confirmRemoveOverall, showSaveError } from "@/components/alerts";
+import { confirmDestructive, confirmRemoveOverall, showSaveError } from "@/components/alerts";
 import { Button } from "@/components/Button";
 import { SectionHeader } from "@/components/Card";
 import { Chip } from "@/components/Chip";
@@ -11,8 +11,8 @@ import { PickForm } from "@/components/drafts/PickForm";
 import { PickRow } from "@/components/drafts/PickRow";
 import { ProspectForm } from "@/components/drafts/ProspectForm";
 import { ProspectRow } from "@/components/drafts/ProspectRow";
-import { SlotSheet, type SheetActionItem } from "@/components/lineups/SlotSheet";
-import { SegmentedControl } from "@/components/SegmentedControl";
+import { LeagueSizeControl } from "@/components/LeagueSizeControl";
+import { SlotSheet, type SheetActionItem } from "@/components/SlotSheet";
 import { StatusView } from "@/components/StatusView";
 import { useTheme } from "@/components/ThemeProvider";
 import type { PickInput, ProspectInput } from "@/db/drafts";
@@ -37,11 +37,6 @@ import { useOverallHistory } from "@/hooks/useOverallHistory";
 import { useDeleteOverallEntry } from "@/hooks/useOverallHistoryMutations";
 import { canJoinTeam, toRoundPick } from "@/lib/draft";
 import { comparePositions } from "@/lib/lineup";
-
-const LEAGUE_OPTIONS = [
-  { value: "32", label: "32 teams" },
-  { value: "33", label: "33 teams" },
-] as const;
 
 // Plain styles: the contentContainerClassName spacing didn't show on the phone.
 const CONTENT = { gap: 20, padding: 16, paddingTop: 8 } as const;
@@ -163,18 +158,21 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
 
   const confirmDeleteProspect = (prospect: Prospect) => {
     setSheet(null);
-    Alert.alert(`Delete ${prospect.name}?`, undefined, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: () => deleteProspect.mutate(prospect.id, { onError: showSaveError }) },
-    ]);
+    confirmDestructive({
+      title: `Delete ${prospect.name}?`,
+      action: "Delete",
+      onConfirm: () => deleteProspect.mutate(prospect.id, { onError: showSaveError }),
+    });
   };
 
   const confirmDeleteClass = (draftClass: DraftClassWithItems) => {
     setSheet(null);
-    Alert.alert(`Delete ${draftClass.label}?`, "Its picks and prospects will be removed.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: () => deleteClass.mutate(draftClass.id, { onError: showSaveError }) },
-    ]);
+    confirmDestructive({
+      title: `Delete ${draftClass.label}?`,
+      message: "Its picks and prospects will be removed.",
+      action: "Delete",
+      onConfirm: () => deleteClass.mutate(draftClass.id, { onError: showSaveError }),
+    });
   };
 
   const sheetActions = (): SheetActionItem[] => {
@@ -229,10 +227,9 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
   return (
     <>
       <ScrollView className="flex-1 bg-bg" contentContainerStyle={CONTENT}>
-        <SegmentedControl
-          options={LEAGUE_OPTIONS}
-          value={franchise.leagueSize === 33 ? "33" : "32"}
-          onChange={(value) => setLeagueSize.mutate(value === "33" ? 33 : 32, { onError: showSaveError })}
+        <LeagueSizeControl
+          value={franchise.leagueSize}
+          onChange={(leagueSize) => setLeagueSize.mutate(leagueSize, { onError: showSaveError })}
         />
 
         <DraftCalculator

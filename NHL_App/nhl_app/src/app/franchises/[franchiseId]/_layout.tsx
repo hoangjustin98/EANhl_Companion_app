@@ -1,8 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Stack, Tabs } from "expo-router";
 import { useState, type ComponentProps } from "react";
-import { Alert, Pressable, type ColorValue } from "react-native";
+import { Pressable, type ColorValue } from "react-native";
 
+import { showSaveError } from "@/components/alerts";
 import { NotesPanel } from "@/components/franchises/NotesPanel";
 import { StatusView } from "@/components/StatusView";
 import { TeamThemeProvider } from "@/components/ThemeProvider";
@@ -58,7 +59,7 @@ function FranchiseTabs({ franchiseId }: { franchiseId: number }) {
   const saveNotes = (text: string) =>
     setNotes.mutate(text, {
       onSuccess: () => setNotesOpen(false),
-      onError: (e) => Alert.alert("Couldn't save the change.", e.message),
+      onError: showSaveError,
     });
   const headerText = readableText(franchise.primaryColor);
 

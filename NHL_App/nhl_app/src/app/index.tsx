@@ -2,11 +2,11 @@ import { Link, Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, FlatList, Pressable, Text, View } from "react-native";
 
-import { showSaveError } from "@/components/alerts";
+import { confirmDestructive, showSaveError } from "@/components/alerts";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { FranchiseForm } from "@/components/franchises/FranchiseForm";
-import { SlotSheet } from "@/components/lineups/SlotSheet";
+import { SlotSheet } from "@/components/SlotSheet";
 import { StatusView } from "@/components/StatusView";
 import { useTheme } from "@/components/ThemeProvider";
 import type { FranchiseInput } from "@/db/franchises";
@@ -71,14 +71,12 @@ export default function FranchisesScreen() {
 
   const confirmDelete = (franchise: Franchise) => {
     setSheet(null);
-    Alert.alert(`Delete ${franchise.name}?`, "This removes its lineups, drafts and scouting for good.", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () => deleteFranchise.mutate(franchise.id, { onError: showSaveError }),
-      },
-    ]);
+    confirmDestructive({
+      title: `Delete ${franchise.name}?`,
+      message: "This removes its lineups, drafts and scouting for good.",
+      action: "Delete",
+      onConfirm: () => deleteFranchise.mutate(franchise.id, { onError: showSaveError }),
+    });
   };
 
   return (
