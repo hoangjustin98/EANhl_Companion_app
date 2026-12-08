@@ -1,6 +1,3 @@
-import { useMutation } from "@tanstack/react-query";
-import { useSQLiteContext } from "expo-sqlite";
-
 import {
   addDraftClass,
   addPick,
@@ -18,105 +15,60 @@ import {
 import { setLeagueSize } from "@/db/franchises";
 import type { LeagueSize, Prospect, Roster } from "@/db/types";
 
-import { useRefreshFranchise } from "./useRefreshFranchise";
+import { useFranchiseMutation } from "./useFranchiseMutation";
 
 export function useSetLeagueSize(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: (leagueSize: LeagueSize) => setLeagueSize(db, franchiseId, leagueSize),
-    onSuccess: refresh,
-  });
+  return useFranchiseMutation(franchiseId, (db, leagueSize: LeagueSize) => setLeagueSize(db, franchiseId, leagueSize));
 }
 
 export function useAddDraftClass(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: (label: string) => addDraftClass(db, franchiseId, label),
-    onSuccess: refresh,
-  });
+  return useFranchiseMutation(franchiseId, (db, label: string) => addDraftClass(db, franchiseId, label));
 }
 
 export function useRenameDraftClass(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: ({ classId, label }: { classId: number; label: string }) => renameDraftClass(db, classId, label),
-    onSuccess: refresh,
-  });
+  return useFranchiseMutation(franchiseId, (db, { classId, label }: { classId: number; label: string }) =>
+    renameDraftClass(db, classId, label),
+  );
 }
 
 export function useDeleteDraftClass(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: (classId: number) => deleteDraftClass(db, classId),
-    onSuccess: refresh,
-  });
+  return useFranchiseMutation(franchiseId, deleteDraftClass);
 }
 
 export function useAddPick(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: ({ classId, input }: { classId: number; input: PickInput }) => addPick(db, classId, input),
-    onSuccess: refresh,
-  });
+  return useFranchiseMutation(franchiseId, (db, { classId, input }: { classId: number; input: PickInput }) =>
+    addPick(db, classId, input),
+  );
 }
 
 export function useUpdatePick(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: ({ pickId, input }: { pickId: number; input: PickInput }) => updatePick(db, pickId, input),
-    onSuccess: refresh,
-  });
+  return useFranchiseMutation(franchiseId, (db, { pickId, input }: { pickId: number; input: PickInput }) =>
+    updatePick(db, pickId, input),
+  );
 }
 
 export function useAddProspect(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: ({ classId, input }: { classId: number; input: ProspectInput }) => addProspect(db, classId, input),
-    onSuccess: refresh,
-  });
+  return useFranchiseMutation(franchiseId, (db, { classId, input }: { classId: number; input: ProspectInput }) =>
+    addProspect(db, classId, input),
+  );
 }
 
 export function useUpdateProspect(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: ({ prospectId, input }: { prospectId: number; input: ProspectInput }) =>
-      updateProspect(db, prospectId, input),
-    onSuccess: refresh,
-  });
+  return useFranchiseMutation(franchiseId, (db, { prospectId, input }: { prospectId: number; input: ProspectInput }) =>
+    updateProspect(db, prospectId, input),
+  );
 }
 
 export function useDeleteProspect(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: (prospectId: number) => deleteProspect(db, prospectId),
-    onSuccess: refresh,
-  });
+  return useFranchiseMutation(franchiseId, deleteProspect);
 }
 
 export function useSignProspect(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: ({ prospect, roster }: { prospect: Prospect; roster: Roster }) =>
-      signProspect(db, franchiseId, prospect, roster),
-    onSuccess: refresh,
-  });
+  return useFranchiseMutation(franchiseId, (db, { prospect, roster }: { prospect: Prospect; roster: Roster }) =>
+    signProspect(db, franchiseId, prospect, roster),
+  );
 }
 
 export function useDeletePick(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: (pickId: number) => deletePick(db, pickId),
-    onSuccess: refresh,
-  });
+  return useFranchiseMutation(franchiseId, deletePick);
 }

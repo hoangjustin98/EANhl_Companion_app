@@ -1,6 +1,3 @@
-import { useMutation } from "@tanstack/react-query";
-import { useSQLiteContext } from "expo-sqlite";
-
 import {
   addPlayer,
   applyPlacements,
@@ -12,52 +9,34 @@ import {
 import type { Player, Roster } from "@/db/types";
 import { planMove, type MoveTarget } from "@/lib/lineupMoves";
 
-import { useRefreshFranchise } from "./useRefreshFranchise";
+import { useFranchiseMutation } from "./useFranchiseMutation";
 
 export function useAddPlayer(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: ({ roster, input }: { roster: Roster; input: PlayerInput }) =>
-      addPlayer(db, franchiseId, roster, input),
-    onSuccess: refresh,
-  });
+  return useFranchiseMutation(franchiseId, (db, { roster, input }: { roster: Roster; input: PlayerInput }) =>
+    addPlayer(db, franchiseId, roster, input),
+  );
 }
 
 export function useUpdatePlayer(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: ({ player, input }: { player: Player; input: PlayerInput }) =>
-      updatePlayer(db, player, input),
-    onSuccess: refresh,
-  });
+  return useFranchiseMutation(franchiseId, (db, { player, input }: { player: Player; input: PlayerInput }) =>
+    updatePlayer(db, player, input),
+  );
 }
 
 export function useReleasePlayer(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: (playerId: number) => releasePlayer(db, playerId),
-    onSuccess: refresh,
-  });
+  return useFranchiseMutation(franchiseId, releasePlayer);
 }
 
 export function useTransferPlayer(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: ({ player, toRoster }: { player: Player; toRoster: Roster }) => transferPlayer(db, player, toRoster),
-    onSuccess: refresh,
-  });
+  return useFranchiseMutation(franchiseId, (db, { player, toRoster }: { player: Player; toRoster: Roster }) =>
+    transferPlayer(db, player, toRoster),
+  );
 }
 
 export function useMovePlayer(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: ({ players, playerId, target }: { players: Player[]; playerId: number; target: MoveTarget }) =>
+  return useFranchiseMutation(
+    franchiseId,
+    (db, { players, playerId, target }: { players: Player[]; playerId: number; target: MoveTarget }) =>
       applyPlacements(db, planMove(players, playerId, target)),
-    onSuccess: refresh,
-  });
+  );
 }

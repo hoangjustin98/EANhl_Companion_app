@@ -1,6 +1,3 @@
-import { useMutation } from "@tanstack/react-query";
-import { useSQLiteContext } from "expo-sqlite";
-
 import {
   addReminder,
   addScout,
@@ -16,71 +13,50 @@ import {
 } from "@/db/scouting";
 import type { ScoutingReminder } from "@/db/types";
 
-import { useRefreshFranchise } from "./useRefreshFranchise";
+import { useFranchiseMutation } from "./useFranchiseMutation";
 
 export function useAddScout(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({ mutationFn: (input: ScoutInput) => addScout(db, franchiseId, input), onSuccess: refresh });
+  return useFranchiseMutation(franchiseId, (db, input: ScoutInput) => addScout(db, franchiseId, input));
 }
 
 export function useUpdateScout(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: ({ scoutId, input }: { scoutId: number; input: ScoutInput }) => updateScout(db, scoutId, input),
-    onSuccess: refresh,
-  });
+  return useFranchiseMutation(franchiseId, (db, { scoutId, input }: { scoutId: number; input: ScoutInput }) =>
+    updateScout(db, scoutId, input),
+  );
 }
 
 export function useMoveScout(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: ({ scoutId, area }: { scoutId: number; area: string | null }) => moveScout(db, scoutId, area),
-    onSuccess: refresh,
-  });
+  return useFranchiseMutation(franchiseId, (db, { scoutId, area }: { scoutId: number; area: string | null }) =>
+    moveScout(db, scoutId, area),
+  );
 }
 
 export function useReleaseScout(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({ mutationFn: (scoutId: number) => releaseScout(db, scoutId), onSuccess: refresh });
+  return useFranchiseMutation(franchiseId, releaseScout);
 }
 
 export function useSetUpScouting(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({ mutationFn: () => setUpScouting(db, franchiseId), onSuccess: refresh });
+  return useFranchiseMutation(franchiseId, (db) => setUpScouting(db, franchiseId));
 }
 
 export function useAddReminder(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({ mutationFn: (input: ReminderInput) => addReminder(db, franchiseId, input), onSuccess: refresh });
+  return useFranchiseMutation(franchiseId, (db, input: ReminderInput) => addReminder(db, franchiseId, input));
 }
 
 export function useUpdateReminder(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: ({ reminder, input }: { reminder: ScoutingReminder; input: ReminderInput }) =>
+  return useFranchiseMutation(
+    franchiseId,
+    (db, { reminder, input }: { reminder: ScoutingReminder; input: ReminderInput }) =>
       updateReminder(db, reminder, input),
-    onSuccess: refresh,
-  });
+  );
 }
 
 export function useDeleteReminder(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({ mutationFn: (reminderId: number) => deleteReminder(db, reminderId), onSuccess: refresh });
+  return useFranchiseMutation(franchiseId, deleteReminder);
 }
 
 export function useSetReminderDone(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: ({ reminderId, done }: { reminderId: number; done: boolean }) => setReminderDone(db, reminderId, done),
-    onSuccess: refresh,
-  });
+  return useFranchiseMutation(franchiseId, (db, { reminderId, done }: { reminderId: number; done: boolean }) =>
+    setReminderDone(db, reminderId, done),
+  );
 }
