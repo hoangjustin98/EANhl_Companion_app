@@ -7,7 +7,7 @@ import { FormModal, FormScreen } from "@/components/FormModal";
 import { OverallHistory } from "@/components/OverallHistory";
 import type { PlayerInput } from "@/db/players";
 import type { OverallEntry, Position, PotentialConfidence } from "@/db/types";
-import { validateAge } from "@/lib/age";
+import { MAX_AGE, MIN_AGE, validateAge } from "@/lib/age";
 import { CONFIDENCES, keepPotential, potentialsFor } from "@/lib/draft";
 import { validateOverall } from "@/lib/overall";
 
@@ -110,7 +110,7 @@ function PlayerFields({
           onChangeText={setAgeText}
           keyboardType="number-pad"
           maxLength={2}
-          placeholder="15–50"
+          placeholder={`${MIN_AGE}–${MAX_AGE}`}
           width={120}
         />
       </FormField>

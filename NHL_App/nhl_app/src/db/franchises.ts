@@ -1,5 +1,7 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
+import { MAX_AGE } from "@/lib/age";
+
 import { insertDefaultUnits } from "./specialTeams";
 import type { Franchise, LeagueSize } from "./types";
 
@@ -72,13 +74,14 @@ export async function setFranchiseNotes(db: SQLiteDatabase, id: number, notes: s
   await db.runAsync("UPDATE franchises SET notes = ? WHERE id = ?", notes, id);
 }
 
-/** Every player and prospect with an age gets a year older, and the scouting checklist starts over. */
+/** Every player and prospect with an age gets a year older, up to MAX_AGE, and the scouting checklist starts over. */
 export async function startNewSeason(db: SQLiteDatabase, franchiseId: number): Promise<void> {
   await db.withTransactionAsync(async () => {
-    await db.runAsync("UPDATE players SET age = age + 1 WHERE franchise_id = ? AND age IS NOT NULL", franchiseId);
+    await db.runAsync("UPDATE players SET age = age + 1 WHERE franchise_id = ? AND age < ?", franchiseId, MAX_AGE);
     await db.runAsync(
       `UPDATE prospects SET age = age + 1
-       WHERE age IS NOT NULL AND draft_class_id IN (SELECT id FROM draft_classes WHERE franchise_id = ?)`,
+       WHERE age < ? AND draft_class_id IN (SELECT id FROM draft_classes WHERE franchise_id = ?)`,
+      MAX_AGE,
       franchiseId,
     );
     await db.runAsync("UPDATE scouting_reminders SET done = 0 WHERE franchise_id = ?", franchiseId);
