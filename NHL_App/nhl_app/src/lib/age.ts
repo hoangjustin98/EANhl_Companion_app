@@ -1,5 +1,6 @@
+// The same limits as the age CHECK in the database.
 export const MIN_AGE = 15;
-export const MAX_AGE = 50;
+export const MAX_AGE = 99;
 
 /** The error for an age typed in a form, or null when it's fine. A blank age is fine only when not required. */
 export function validateAge(text: string, required: boolean): string | null {

@@ -10,7 +10,7 @@ import { CHIPS } from "@/components/formStyles";
 import { OverallHistory } from "@/components/OverallHistory";
 import type { ProspectInput } from "@/db/drafts";
 import type { OverallEntry, Position, PotentialConfidence, Prospect } from "@/db/types";
-import { validateAge } from "@/lib/age";
+import { MAX_AGE, MIN_AGE, validateAge } from "@/lib/age";
 import { CONFIDENCES, keepPotential, potentialsFor } from "@/lib/draft";
 import { validateOverall } from "@/lib/overall";
 
@@ -124,7 +124,7 @@ function ProspectFields({
           onChangeText={setAgeText}
           keyboardType="number-pad"
           maxLength={2}
-          placeholder="15–50"
+          placeholder={`${MIN_AGE}–${MAX_AGE}`}
           width={120}
         />
       </FormField>
