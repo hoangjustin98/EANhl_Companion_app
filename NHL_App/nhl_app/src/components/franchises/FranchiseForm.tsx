@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { FormHeader } from "@/components/FormHeader";
-import { BODY, FIELD, INPUT, INPUT_FOCUSED, PLACEHOLDER_COLOR } from "@/components/formStyles";
+import { FormField } from "@/components/FormField";
+import { FormInput } from "@/components/FormInput";
+import { FormModal, FormScreen } from "@/components/FormModal";
 import { TeamColorPicker, type TeamColors } from "@/components/franchises/TeamColorPicker";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import type { FranchiseInput } from "@/db/franchises";
@@ -28,10 +29,9 @@ type FranchiseFormProps = {
 
 export function FranchiseForm({ visible, ...props }: FranchiseFormProps) {
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={props.onCancel}>
-      {/* Remount the fields each time the form opens so they start from `franchise`. */}
-      {visible ? <FranchiseFields {...props} /> : null}
-    </Modal>
+    <FormModal visible={visible} onCancel={props.onCancel}>
+      <FranchiseFields {...props} />
+    </FormModal>
   );
 }
 
@@ -43,7 +43,6 @@ function FranchiseFields({ title, franchise, saving, onSubmit, onCancel }: Omit<
     primary: franchise?.primaryColor ?? DEFAULT_TEAM_COLOR,
     secondary: franchise?.secondaryColor ?? null,
   });
-  const [focused, setFocused] = useState<"name" | "city" | null>(null);
   const [showErrors, setShowErrors] = useState(false);
 
   const trimmedName = name.trim();
@@ -64,58 +63,40 @@ function FranchiseFields({ title, franchise, saving, onSubmit, onCancel }: Omit<
   };
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-surface" behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <FormHeader title={title} saving={saving} onCancel={onCancel} onSave={save} />
-      <ScrollView contentContainerStyle={BODY} keyboardShouldPersistTaps="handled">
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Team name</Text>
-          <TextInput
-            value={name}
-            onChangeText={setName}
-            maxLength={MAX_TEXT_LENGTH}
-            autoCapitalize="words"
-            autoCorrect={false}
-            autoFocus={franchise === null}
-            textAlign="center"
-            placeholder="e.g. Aliens"
-            placeholderTextColor={PLACEHOLDER_COLOR}
-            onFocus={() => setFocused("name")}
-            onBlur={() => setFocused(null)}
-            style={[INPUT, FULL_WIDTH, focused === "name" && INPUT_FOCUSED]}
-          />
-          {showErrors && nameError ? <Text className="text-sm text-danger">{nameError}</Text> : null}
-        </View>
+    <FormScreen title={title} saving={saving} onCancel={onCancel} onSave={save}>
+      <FormField label="Team name" error={showErrors ? nameError : null}>
+        <FormInput
+          value={name}
+          onChangeText={setName}
+          maxLength={MAX_TEXT_LENGTH}
+          autoCapitalize="words"
+          autoCorrect={false}
+          autoFocus={franchise === null}
+          placeholder="e.g. Aliens"
+        />
+      </FormField>
 
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">City (optional)</Text>
-          <TextInput
-            value={city}
-            onChangeText={setCity}
-            maxLength={MAX_TEXT_LENGTH}
-            autoCapitalize="words"
-            autoCorrect={false}
-            textAlign="center"
-            placeholder="e.g. Regina"
-            placeholderTextColor={PLACEHOLDER_COLOR}
-            onFocus={() => setFocused("city")}
-            onBlur={() => setFocused(null)}
-            style={[INPUT, FULL_WIDTH, focused === "city" && INPUT_FOCUSED]}
-          />
-        </View>
+      <FormField label="City (optional)">
+        <FormInput
+          value={city}
+          onChangeText={setCity}
+          maxLength={MAX_TEXT_LENGTH}
+          autoCapitalize="words"
+          autoCorrect={false}
+          placeholder="e.g. Regina"
+        />
+      </FormField>
 
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">League size</Text>
-          <View style={FULL_WIDTH}>
-            <SegmentedControl options={LEAGUE_OPTIONS} value={leagueSize} onChange={setLeagueSize} />
-          </View>
-          <Text className="text-center text-sm text-muted">33 if you created a custom team.</Text>
+      <FormField label="League size">
+        <View style={FULL_WIDTH}>
+          <SegmentedControl options={LEAGUE_OPTIONS} value={leagueSize} onChange={setLeagueSize} />
         </View>
+        <Text className="text-center text-sm text-muted">33 if you created a custom team.</Text>
+      </FormField>
 
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Team colours</Text>
-          <TeamColorPicker primary={colors.primary} secondary={colors.secondary} onChange={setColors} />
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <FormField label="Team colours">
+        <TeamColorPicker primary={colors.primary} secondary={colors.secondary} onChange={setColors} />
+      </FormField>
+    </FormScreen>
   );
 }

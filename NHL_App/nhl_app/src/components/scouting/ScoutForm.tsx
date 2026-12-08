@@ -1,9 +1,12 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { Chip } from "@/components/Chip";
-import { FormHeader } from "@/components/FormHeader";
-import { BODY, CHIPS, FIELD, INPUT, INPUT_FOCUSED, PLACEHOLDER_COLOR } from "@/components/formStyles";
+import { ChipGroup } from "@/components/ChipGroup";
+import { FormField } from "@/components/FormField";
+import { FormInput } from "@/components/FormInput";
+import { FormModal, FormScreen } from "@/components/FormModal";
+import { CHIPS } from "@/components/formStyles";
 import { useTheme } from "@/components/ThemeProvider";
 import type { ScoutInput } from "@/db/scouting";
 import type { Scout, ScoutGrade } from "@/db/types";
@@ -35,10 +38,9 @@ type ScoutFormProps = {
 
 export function ScoutForm({ visible, ...props }: ScoutFormProps) {
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={props.onCancel}>
-      {/* Remount the fields each time the form opens so they start from `scout`. */}
-      {visible ? <ScoutFields {...props} /> : null}
-    </Modal>
+    <FormModal visible={visible} onCancel={props.onCancel}>
+      <ScoutFields {...props} />
+    </FormModal>
   );
 }
 
@@ -48,7 +50,6 @@ function ScoutFields({ title, scout, saving, onSubmit, onCancel }: Omit<ScoutFor
   const [overallGrade, setOverallGrade] = useState<ScoutGrade | null>(scout?.overallGrade ?? null);
   const [grades, setGrades] = useState<Partial<Record<string, ScoutGrade>>>(scout?.grades ?? {});
   const [openArea, setOpenArea] = useState<string | null>(null);
-  const [focused, setFocused] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const { colors } = useTheme();
 
@@ -73,89 +74,71 @@ function ScoutFields({ title, scout, saving, onSubmit, onCancel }: Omit<ScoutFor
   };
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-surface" behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <FormHeader title={title} saving={saving} onCancel={onCancel} onSave={save} />
-      <ScrollView contentContainerStyle={BODY} keyboardShouldPersistTaps="handled">
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Name</Text>
-          <TextInput
-            value={name}
-            onChangeText={setName}
-            maxLength={MAX_NAME_LENGTH}
-            autoCapitalize="words"
-            autoCorrect={false}
-            autoFocus={scout === null}
-            textAlign="center"
-            placeholder="Scout name"
-            placeholderTextColor={PLACEHOLDER_COLOR}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            style={[INPUT, { width: "100%" }, focused && INPUT_FOCUSED]}
-          />
-          {showErrors && nameError ? <Text className="text-sm text-danger">{nameError}</Text> : null}
-        </View>
+    <FormScreen title={title} saving={saving} onCancel={onCancel} onSave={save}>
+      <FormField label="Name" error={showErrors ? nameError : null}>
+        <FormInput
+          value={name}
+          onChangeText={setName}
+          maxLength={MAX_NAME_LENGTH}
+          autoCapitalize="words"
+          autoCorrect={false}
+          autoFocus={scout === null}
+          placeholder="Scout name"
+        />
+      </FormField>
 
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Overall grade</Text>
-          <View style={CHIPS}>
-            {SCOUT_GRADES.map((grade) => (
-              <Chip key={grade} label={grade} selected={grade === overallGrade} onPress={() => setOverallGrade(grade)} />
+      <FormField label="Overall grade" error={showErrors ? overallError : null}>
+        <ChipGroup options={SCOUT_GRADES} value={overallGrade} onChange={setOverallGrade} />
+      </FormField>
+
+      <FormField label="Assigned to" error={showErrors ? gradeError : null}>
+        <ChipGroup
+          options={[null, ...SCOUTING_AREAS]}
+          value={area}
+          onChange={setArea}
+          labelFor={(option) => option ?? "Unassigned"}
+        />
+      </FormField>
+
+      <View style={GRADE_LIST}>
+        <Text className="text-center text-base font-semibold text-muted">Grades</Text>
+        {SCOUTING_REGIONS.map(({ region, areas }) => (
+          <View key={region} style={GRADE_LIST}>
+            {areas.length > 1 ? (
+              <Text className="text-xs font-extrabold uppercase tracking-wide text-muted">{region}</Text>
+            ) : null}
+            {areas.map((gradeArea) => (
+              <View key={gradeArea}>
+                <Pressable
+                  onPress={() => setOpenArea(openArea === gradeArea ? null : gradeArea)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${gradeArea} grade`}
+                  style={[GRADE_ROW, { borderColor: gradeArea === area ? colors.accent : colors.line }]}
+                  className="active:opacity-60"
+                >
+                  <Text className="text-base text-fg">{gradeArea}</Text>
+                  <Text className={`text-base font-bold ${grades[gradeArea] ? "text-fg" : "text-faint"}`}>
+                    {grades[gradeArea] ?? "–"}
+                  </Text>
+                </Pressable>
+                {openArea === gradeArea ? (
+                  <View style={[CHIPS, { paddingVertical: 8 }]}>
+                    {SCOUT_GRADES.map((grade) => (
+                      <Chip
+                        key={grade}
+                        label={grade}
+                        selected={grades[gradeArea] === grade}
+                        onPress={() => setGrade(gradeArea, grade)}
+                      />
+                    ))}
+                    <Chip label="Clear" selected={false} onPress={() => setGrade(gradeArea, undefined)} />
+                  </View>
+                ) : null}
+              </View>
             ))}
           </View>
-          {showErrors && overallError ? <Text className="text-sm text-danger">{overallError}</Text> : null}
-        </View>
-
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Assigned to</Text>
-          <View style={CHIPS}>
-            <Chip label="Unassigned" selected={area === null} onPress={() => setArea(null)} />
-            {SCOUTING_AREAS.map((option) => (
-              <Chip key={option} label={option} selected={option === area} onPress={() => setArea(option)} />
-            ))}
-          </View>
-          {showErrors && gradeError ? <Text className="text-sm text-danger">{gradeError}</Text> : null}
-        </View>
-
-        <View style={GRADE_LIST}>
-          <Text className="text-center text-base font-semibold text-muted">Grades</Text>
-          {SCOUTING_REGIONS.map(({ region, areas }) => (
-            <View key={region} style={GRADE_LIST}>
-              {areas.length > 1 ? (
-                <Text className="text-xs font-extrabold uppercase tracking-wide text-muted">{region}</Text>
-              ) : null}
-              {areas.map((gradeArea) => (
-                <View key={gradeArea}>
-                  <Pressable
-                    onPress={() => setOpenArea(openArea === gradeArea ? null : gradeArea)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${gradeArea} grade`}
-                    style={[GRADE_ROW, { borderColor: gradeArea === area ? colors.accent : colors.line }]}
-                    className="active:opacity-60"
-                  >
-                    <Text className="text-base text-fg">{gradeArea}</Text>
-                    <Text className={`text-base font-bold ${grades[gradeArea] ? "text-fg" : "text-faint"}`}>
-                      {grades[gradeArea] ?? "–"}
-                    </Text>
-                  </Pressable>
-                  {openArea === gradeArea ? (
-                    <View style={[CHIPS, { paddingVertical: 8 }]}>
-                      {SCOUT_GRADES.map((grade) => (
-                        <Chip
-                          key={grade}
-                          label={grade}
-                          selected={grades[gradeArea] === grade}
-                          onPress={() => setGrade(gradeArea, grade)}
-                        />
-                      ))}
-                      <Chip label="Clear" selected={false} onPress={() => setGrade(gradeArea, undefined)} />
-                    </View>
-                  ) : null}
-                </View>
-              ))}
-            </View>
-          ))}
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        ))}
+      </View>
+    </FormScreen>
   );
 }

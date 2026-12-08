@@ -1,9 +1,12 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Chip } from "@/components/Chip";
-import { FormHeader } from "@/components/FormHeader";
-import { BODY, CHIPS, FIELD, INPUT, INPUT_FOCUSED, PLACEHOLDER_COLOR } from "@/components/formStyles";
+import { ChipGroup } from "@/components/ChipGroup";
+import { FormField } from "@/components/FormField";
+import { FormInput } from "@/components/FormInput";
+import { FormModal, FormScreen } from "@/components/FormModal";
+import { CHIPS } from "@/components/formStyles";
 import type { ReminderInput } from "@/db/scouting";
 import type { ScoutingReminder } from "@/db/types";
 import {
@@ -31,10 +34,9 @@ type ReminderFormProps = {
 
 export function ReminderForm({ visible, ...props }: ReminderFormProps) {
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={props.onCancel}>
-      {/* Remount the fields each time the form opens so they start from `reminder`. */}
-      {visible ? <ReminderFields {...props} /> : null}
-    </Modal>
+    <FormModal visible={visible} onCancel={props.onCancel}>
+      <ReminderFields {...props} />
+    </FormModal>
   );
 }
 
@@ -55,7 +57,6 @@ function ReminderFields({ title, reminder, saving, onSubmit, onCancel }: Omit<Re
   const end = useDateField(reminder?.endDate ?? null);
   const [label, setLabel] = useState(reminder?.label ?? "");
   const [isFinal, setIsFinal] = useState(reminder?.isFinal ?? false);
-  const [focused, setFocused] = useState<"startDay" | "endDay" | "label" | null>(null);
   const [showErrors, setShowErrors] = useState(false);
 
   const seasonEnd = formatReminderDate(SCOUTING_SEASON_END);
@@ -92,91 +93,58 @@ function ReminderFields({ title, reminder, saving, onSubmit, onCancel }: Omit<Re
     onSubmit({ date: start.date, endDate: end.date, label: trimmedLabel, isFinal });
   };
 
-  const error = (message: string | null) =>
-    showErrors && message ? <Text className="text-sm text-danger">{message}</Text> : null;
-
-  const dayInput = (field: typeof start, focusKey: "startDay" | "endDay") => (
-    <TextInput
+  const dayInput = (field: typeof start) => (
+    <FormInput
       value={field.dayText}
       onChangeText={field.setDayText}
       keyboardType="number-pad"
       maxLength={2}
-      textAlign="center"
       placeholder={`Day 1–${field.maxDay}`}
-      placeholderTextColor={PLACEHOLDER_COLOR}
-      onFocus={() => setFocused(focusKey)}
-      onBlur={() => setFocused(null)}
-      style={[INPUT, { width: 140 }, focused === focusKey && INPUT_FOCUSED]}
+      width={140}
     />
   );
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-surface" behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <FormHeader title={title} saving={saving} onCancel={onCancel} onSave={save} />
-      <ScrollView contentContainerStyle={BODY} keyboardShouldPersistTaps="handled">
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Label</Text>
-          <TextInput
-            value={label}
-            onChangeText={setLabel}
-            maxLength={MAX_LABEL_LENGTH}
-            autoCapitalize="sentences"
-            autoFocus={reminder === null}
-            textAlign="center"
-            placeholder="e.g. Scouting update"
-            placeholderTextColor={PLACEHOLDER_COLOR}
-            onFocus={() => setFocused("label")}
-            onBlur={() => setFocused(null)}
-            style={[INPUT, { width: "100%" }, focused === "label" && INPUT_FOCUSED]}
-          />
-          {error(labelError)}
-        </View>
+    <FormScreen title={title} saving={saving} onCancel={onCancel} onSave={save}>
+      <FormField label="Label" error={showErrors ? labelError : null}>
+        <FormInput
+          value={label}
+          onChangeText={setLabel}
+          maxLength={MAX_LABEL_LENGTH}
+          autoCapitalize="sentences"
+          autoFocus={reminder === null}
+          placeholder="e.g. Scouting update"
+        />
+      </FormField>
 
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Starts (in-game date)</Text>
-          <View style={CHIPS}>
-            {SEASON_MONTHS.map((option) => (
-              <Chip
-                key={option}
-                label={monthName(option)}
-                selected={option === start.month}
-                onPress={() => start.setMonth(option)}
-              />
-            ))}
-          </View>
-          {dayInput(start, "startDay")}
-          {error(startError)}
-        </View>
+      <FormField label="Starts (in-game date)" error={showErrors ? startError : null}>
+        <ChipGroup options={SEASON_MONTHS} value={start.month} onChange={start.setMonth} labelFor={monthName} />
+        {dayInput(start)}
+      </FormField>
 
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Ends (optional)</Text>
-          <View style={CHIPS}>
-            <Chip label="No end" selected={end.month === null} onPress={() => end.setMonth(null)} />
-            {SEASON_MONTHS.map((option) => (
-              <Chip
-                key={option}
-                label={monthName(option)}
-                selected={option === end.month}
-                onPress={() => end.setMonth(option)}
-              />
-            ))}
-          </View>
-          {end.month !== null ? dayInput(end, "endDay") : null}
-          {error(endError)}
-          <Text className="text-center text-sm text-muted">Scouting ends {seasonEnd} each season.</Text>
-        </View>
+      <FormField
+        label="Ends (optional)"
+        error={showErrors ? endError : null}
+        footer={<Text className="text-center text-sm text-muted">Scouting ends {seasonEnd} each season.</Text>}
+      >
+        <ChipGroup
+          options={[null, ...SEASON_MONTHS]}
+          value={end.month}
+          onChange={end.setMonth}
+          labelFor={(month) => (month === null ? "No end" : monthName(month))}
+        />
+        {end.month !== null ? dayInput(end) : null}
+      </FormField>
 
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Final deadline</Text>
-          <View style={CHIPS}>
-            <Chip label="No" selected={!isFinal} onPress={() => setIsFinal(false)} />
-            <Chip label="Yes" selected={isFinal} onPress={() => setIsFinal(true)} />
-          </View>
-          {isFinal && !reminder?.isFinal ? (
-            <Text className="text-center text-sm text-muted">Any other final reminder stops being final.</Text>
-          ) : null}
+      <FormField label="Final deadline">
+        <View style={CHIPS}>
+          <Chip label="No" selected={!isFinal} onPress={() => setIsFinal(false)} />
+          <Chip label="Yes" selected={isFinal} onPress={() => setIsFinal(true)} />
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        {isFinal && !reminder?.isFinal ? (
+          <Text className="text-center text-sm text-muted">Any other final reminder stops being final.</Text>
+        ) : null}
+      </FormField>
+    </FormScreen>
   );
 }

@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Text, TextInput, View } from "react-native";
+import { Text } from "react-native";
 
-import { FormHeader } from "@/components/FormHeader";
-import { BODY, FIELD, INPUT, INPUT_FOCUSED, PLACEHOLDER_COLOR } from "@/components/formStyles";
+import { FormField } from "@/components/FormField";
+import { FormInput } from "@/components/FormInput";
+import { FormModal, FormScreen } from "@/components/FormModal";
 import type { PickInput } from "@/db/drafts";
 import type { LeagueSize } from "@/db/types";
 import { maxPick, toRoundPick } from "@/lib/draft";
@@ -23,17 +24,15 @@ type PickFormProps = {
 
 export function PickForm({ visible, ...props }: PickFormProps) {
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={props.onCancel}>
-      {/* Remount the fields each time the form opens so they start from `initial`. */}
-      {visible ? <PickFields {...props} /> : null}
-    </Modal>
+    <FormModal visible={visible} onCancel={props.onCancel}>
+      <PickFields {...props} />
+    </FormModal>
   );
 }
 
 function PickFields({ title, initial, leagueSize, takenPicks, saving, onSubmit, onCancel }: Omit<PickFormProps, "visible">) {
   const [pickText, setPickText] = useState(initial ? String(initial.overallPick) : "");
   const [note, setNote] = useState(initial?.note ?? "");
-  const [focused, setFocused] = useState<"pick" | "note" | null>(null);
   const [showErrors, setShowErrors] = useState(false);
 
   const max = maxPick(leagueSize);
@@ -57,48 +56,33 @@ function PickFields({ title, initial, leagueSize, takenPicks, saving, onSubmit, 
   };
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-surface" behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <FormHeader title={title} saving={saving} onCancel={onCancel} onSave={save} />
-      <View style={BODY}>
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Overall pick</Text>
-          <TextInput
-            value={pickText}
-            onChangeText={setPickText}
-            keyboardType="number-pad"
-            maxLength={3}
-            autoFocus={initial === null}
-            textAlign="center"
-            placeholder={`1–${max}`}
-            placeholderTextColor={PLACEHOLDER_COLOR}
-            onFocus={() => setFocused("pick")}
-            onBlur={() => setFocused(null)}
-            style={[INPUT, { width: 120 }, focused === "pick" && INPUT_FOCUSED]}
-          />
-          {roundPick ? (
-            <Text className="text-base text-muted">
-              Round {roundPick.round}, Pick {roundPick.pick}
-            </Text>
-          ) : null}
-          {showErrors && pickError ? <Text className="text-sm text-danger">{pickError}</Text> : null}
-        </View>
+    <FormScreen title={title} saving={saving} onCancel={onCancel} onSave={save}>
+      <FormField label="Overall pick" error={showErrors ? pickError : null}>
+        <FormInput
+          value={pickText}
+          onChangeText={setPickText}
+          keyboardType="number-pad"
+          maxLength={3}
+          autoFocus={initial === null}
+          placeholder={`1–${max}`}
+          width={120}
+        />
+        {roundPick ? (
+          <Text className="text-base text-muted">
+            Round {roundPick.round}, Pick {roundPick.pick}
+          </Text>
+        ) : null}
+      </FormField>
 
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Note (optional)</Text>
-          <TextInput
-            value={note}
-            onChangeText={setNote}
-            maxLength={MAX_NOTE_LENGTH}
-            autoCorrect={false}
-            textAlign="center"
-            placeholder="e.g. from Toronto"
-            placeholderTextColor={PLACEHOLDER_COLOR}
-            onFocus={() => setFocused("note")}
-            onBlur={() => setFocused(null)}
-            style={[INPUT, { width: "100%" }, focused === "note" && INPUT_FOCUSED]}
-          />
-        </View>
-      </View>
-    </KeyboardAvoidingView>
+      <FormField label="Note (optional)">
+        <FormInput
+          value={note}
+          onChangeText={setNote}
+          maxLength={MAX_NOTE_LENGTH}
+          autoCorrect={false}
+          placeholder="e.g. from Toronto"
+        />
+      </FormField>
+    </FormScreen>
   );
 }
