@@ -2,6 +2,7 @@ import { Link, Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, FlatList, Pressable, Text, View } from "react-native";
 
+import { showSaveError } from "@/components/alerts";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { FranchiseForm } from "@/components/franchises/FranchiseForm";
@@ -31,10 +32,6 @@ const MORE = { width: 56, alignItems: "center", justifyContent: "center" } as co
 const EMPTY = { flex: 1, alignItems: "center", justifyContent: "center", gap: 16, padding: 24 } as const;
 
 type FormState = { franchise: Franchise | null };
-
-function showSaveError(error: Error) {
-  Alert.alert("Couldn't save the change.", error.message);
-}
 
 export default function FranchisesScreen() {
   const router = useRouter();

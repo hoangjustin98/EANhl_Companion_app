@@ -8,7 +8,8 @@ import { OverallHistory } from "@/components/OverallHistory";
 import type { ProspectInput } from "@/db/drafts";
 import type { OverallEntry, Position, PotentialConfidence, Prospect } from "@/db/types";
 import { validateAge } from "@/lib/age";
-import { CONFIDENCES, potentialsFor } from "@/lib/draft";
+import { CONFIDENCES, keepPotential, potentialsFor } from "@/lib/draft";
+import { validateOverall } from "@/lib/overall";
 
 const POSITIONS: Position[] = ["LW", "C", "RW", "LD", "RD", "L/RD", "R/LD", "G"];
 const MAX_NAME_LENGTH = 30;
@@ -67,10 +68,7 @@ function ProspectFields({
   const overall = Number(overallText);
   const nameError = trimmedName === "" ? "Enter a name" : null;
   const positionError = position === null ? "Choose a position" : null;
-  const overallError =
-    overallText.trim() === "" || !Number.isInteger(overall) || overall < 0 || overall > 99
-      ? "Overall must be 0–99"
-      : null;
+  const overallError = validateOverall(overallText);
   const potentialError = potential === null || !potentials.includes(potential) ? "Choose a potential" : null;
   // Prospects from before ages were tracked may keep a blank age.
   const ageError = validateAge(ageText, prospect === null || prospect.age !== null);
@@ -80,9 +78,7 @@ function ProspectFields({
   const choosePosition = (next: Position) => {
     setPosition(next);
     // Potential labels differ between forwards, defense and goalies.
-    if (potential !== null && !potentialsFor(next).includes(potential)) {
-      setPotential(null);
-    }
+    setPotential(keepPotential(potential, next));
   };
 
   const save = () => {

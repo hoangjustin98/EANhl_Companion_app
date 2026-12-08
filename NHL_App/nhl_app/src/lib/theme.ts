@@ -68,8 +68,6 @@ export const TEAM_PRESETS: readonly TeamPreset[] = [
   { label: "Steel Grey & Gold", primary: "#333F42", secondary: "#B4975A" },
 ];
 
-export const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
-
 function channels(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];

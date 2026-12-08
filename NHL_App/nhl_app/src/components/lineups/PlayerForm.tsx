@@ -8,7 +8,8 @@ import { OverallHistory } from "@/components/OverallHistory";
 import type { PlayerInput } from "@/db/players";
 import type { OverallEntry, Position, PotentialConfidence } from "@/db/types";
 import { validateAge } from "@/lib/age";
-import { CONFIDENCES, potentialsFor } from "@/lib/draft";
+import { CONFIDENCES, keepPotential, potentialsFor } from "@/lib/draft";
+import { validateOverall } from "@/lib/overall";
 
 const POSITIONS: Position[] = ["LW", "C", "RW", "LD", "RD", "L/RD", "R/LD", "G"];
 const MAX_NAME_LENGTH = 30;
@@ -56,10 +57,7 @@ function FormFields({
   const trimmedName = name.trim();
   const overall = Number(overallText);
   const nameError = trimmedName === "" ? "Enter a name" : null;
-  const overallError =
-    overallText.trim() === "" || !Number.isInteger(overall) || overall < 0 || overall > 99
-      ? "Overall must be 0–99"
-      : null;
+  const overallError = validateOverall(overallText);
   // Players added before these fields existed may keep them blank until they're first set.
   const adding = initial.name === "";
   const ageError = validateAge(ageText, adding || initial.age !== null);
@@ -72,9 +70,7 @@ function FormFields({
   const choosePosition = (next: Position) => {
     setPosition(next);
     // Potential labels differ between forwards, defense and goalies.
-    if (potential !== null && !potentialsFor(next).includes(potential)) {
-      setPotential(null);
-    }
+    setPotential(keepPotential(potential, next));
   };
 
   const save = () => {
