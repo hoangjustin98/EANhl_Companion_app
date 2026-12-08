@@ -11,7 +11,7 @@ import {
 } from "@/db/franchises";
 
 import { queryKeys } from "./queryKeys";
-import { useRefreshFranchise } from "./useRefreshFranchise";
+import { useFranchiseMutation } from "./useFranchiseMutation";
 
 /** Refetches the franchise list and everything loaded for any franchise. */
 function useRefreshFranchises() {
@@ -38,18 +38,11 @@ export function useUpdateFranchise() {
 }
 
 export function useSetFranchiseNotes(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({
-    mutationFn: (notes: string) => setFranchiseNotes(db, franchiseId, notes),
-    onSuccess: refresh,
-  });
+  return useFranchiseMutation(franchiseId, (db, notes: string) => setFranchiseNotes(db, franchiseId, notes));
 }
 
 export function useStartNewSeason(franchiseId: number) {
-  const db = useSQLiteContext();
-  const refresh = useRefreshFranchise(franchiseId);
-  return useMutation({ mutationFn: () => startNewSeason(db, franchiseId), onSuccess: refresh });
+  return useFranchiseMutation(franchiseId, (db) => startNewSeason(db, franchiseId));
 }
 
 export function useDeleteFranchise() {
