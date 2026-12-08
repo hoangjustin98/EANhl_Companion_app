@@ -1,18 +1,16 @@
 import { useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
-import { INPUT, INPUT_FOCUSED, PLACEHOLDER_COLOR } from "@/components/formStyles";
+import { FormInput } from "@/components/FormInput";
+import { INPUT } from "@/components/formStyles";
 import type { LeagueSize } from "@/db/types";
 import { DRAFT_ROUNDS, maxPick, toOverall, toRoundPick } from "@/lib/draft";
-
-type Field = "overall" | "round" | "pick";
 
 const CARD = { alignItems: "center", gap: 16, paddingHorizontal: 20, paddingVertical: 16 } as const;
 const ROW = { flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 12 } as const;
 const COLUMN = { alignItems: "center", gap: 6 } as const;
-const NUMBER_INPUT = { width: 84 } as const;
 // Same height as the inputs so the = sits level with their middle.
 const EQUALS = { height: INPUT.minHeight, justifyContent: "center" } as const;
 
@@ -36,7 +34,6 @@ export function DraftCalculator({ leagueSize, addTarget }: DraftCalculatorProps)
   const [overallText, setOverallText] = useState("");
   const [roundText, setRoundText] = useState("");
   const [pickText, setPickText] = useState("");
-  const [focused, setFocused] = useState<Field | null>(null);
 
   const max = maxPick(leagueSize);
   let overallShown = overallText;
@@ -80,19 +77,15 @@ export function DraftCalculator({ leagueSize, addTarget }: DraftCalculatorProps)
     setPickText(pick);
   };
 
-  const input = (field: Field, label: string, value: string, onChange: (text: string) => void, placeholder: string) => (
-    <TextInput
+  const input = (label: string, value: string, onChange: (text: string) => void, placeholder: string) => (
+    <FormInput
       value={value}
       onChangeText={onChange}
       keyboardType="number-pad"
       maxLength={3}
-      textAlign="center"
       placeholder={placeholder}
-      placeholderTextColor={PLACEHOLDER_COLOR}
-      onFocus={() => setFocused(field)}
-      onBlur={() => setFocused(null)}
       accessibilityLabel={label}
-      style={[INPUT, NUMBER_INPUT, focused === field && INPUT_FOCUSED]}
+      width={84}
     />
   );
 
@@ -103,18 +96,18 @@ export function DraftCalculator({ leagueSize, addTarget }: DraftCalculatorProps)
         <View style={ROW}>
           <View style={COLUMN}>
             <Text className="text-sm font-semibold text-muted">Overall</Text>
-            {input("overall", "Overall pick", overallShown, changeOverall, "#")}
+            {input("Overall pick", overallShown, changeOverall, "#")}
           </View>
           <View style={EQUALS}>
             <Text className="text-2xl text-faint">=</Text>
           </View>
           <View style={COLUMN}>
             <Text className="text-sm font-semibold text-muted">Round</Text>
-            {input("round", "Round", roundShown, (text) => changeRoundPick(text, pickShown), `1–${DRAFT_ROUNDS}`)}
+            {input("Round", roundShown, (text) => changeRoundPick(text, pickShown), `1–${DRAFT_ROUNDS}`)}
           </View>
           <View style={COLUMN}>
             <Text className="text-sm font-semibold text-muted">Pick</Text>
-            {input("pick", "Pick in round", pickShown, (text) => changeRoundPick(roundShown, text), `1–${leagueSize}`)}
+            {input("Pick in round", pickShown, (text) => changeRoundPick(roundShown, text), `1–${leagueSize}`)}
           </View>
         </View>
         {hint ? <Text className="text-center text-sm text-danger">{hint}</Text> : null}

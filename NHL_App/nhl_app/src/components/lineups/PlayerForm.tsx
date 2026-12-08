@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, View } from "react-native";
 
-import { Chip } from "@/components/Chip";
-import { FormHeader } from "@/components/FormHeader";
-import { BODY, CHIPS, FIELD, INPUT, INPUT_FOCUSED, PLACEHOLDER_COLOR } from "@/components/formStyles";
+import { ChipGroup } from "@/components/ChipGroup";
+import { FormField } from "@/components/FormField";
+import { FormInput } from "@/components/FormInput";
+import { FormModal, FormScreen } from "@/components/FormModal";
 import { OverallHistory } from "@/components/OverallHistory";
 import type { PlayerInput } from "@/db/players";
 import type { OverallEntry, Position, PotentialConfidence } from "@/db/types";
@@ -28,14 +28,13 @@ type PlayerFormProps = {
 
 export function PlayerForm({ visible, ...props }: PlayerFormProps) {
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={props.onCancel}>
-      {/* Remount the fields each time the form opens so they start from `initial`. */}
-      {visible ? <FormFields {...props} /> : null}
-    </Modal>
+    <FormModal visible={visible} onCancel={props.onCancel}>
+      <PlayerFields {...props} />
+    </FormModal>
   );
 }
 
-function FormFields({
+function PlayerFields({
   title,
   initial,
   saving,
@@ -52,7 +51,6 @@ function FormFields({
   const [overallText, setOverallText] = useState(initial.name === "" ? "" : String(initial.overall));
   const [ageText, setAgeText] = useState(initial.age !== null ? String(initial.age) : "");
   const [showErrors, setShowErrors] = useState(false);
-  const [focused, setFocused] = useState<"name" | "age" | "overall" | null>(null);
 
   const trimmedName = name.trim();
   const overall = Number(overallText);
@@ -89,93 +87,56 @@ function FormFields({
   };
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-surface" behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <FormHeader title={title} saving={saving} onCancel={onCancel} onSave={save} />
+    <FormScreen title={title} saving={saving} onCancel={onCancel} onSave={save}>
+      <FormField label="Name" error={showErrors ? nameError : null}>
+        <FormInput
+          value={name}
+          onChangeText={setName}
+          maxLength={MAX_NAME_LENGTH}
+          autoCapitalize="words"
+          autoCorrect={false}
+          autoFocus={initial.name === ""}
+          placeholder="Player name"
+        />
+      </FormField>
 
-      <ScrollView contentContainerStyle={BODY} keyboardShouldPersistTaps="handled">
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Name</Text>
-          <TextInput
-            value={name}
-            onChangeText={setName}
-            maxLength={MAX_NAME_LENGTH}
-            autoCapitalize="words"
-            autoCorrect={false}
-            autoFocus={initial.name === ""}
-            textAlign="center"
-            placeholder="Player name"
-            placeholderTextColor={PLACEHOLDER_COLOR}
-            onFocus={() => setFocused("name")}
-            onBlur={() => setFocused(null)}
-            style={[INPUT, { width: "100%" }, focused === "name" && INPUT_FOCUSED]}
-          />
-          {showErrors && nameError ? <Text className="text-sm text-danger">{nameError}</Text> : null}
-        </View>
+      <FormField label="Position">
+        <ChipGroup options={POSITIONS} value={position} onChange={choosePosition} />
+      </FormField>
 
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Position</Text>
-          <View style={CHIPS}>
-            {POSITIONS.map((option) => (
-              <Chip key={option} label={option} selected={option === position} onPress={() => choosePosition(option)} />
-            ))}
-          </View>
-        </View>
+      <FormField label="Age" error={showErrors ? ageError : null}>
+        <FormInput
+          value={ageText}
+          onChangeText={setAgeText}
+          keyboardType="number-pad"
+          maxLength={2}
+          placeholder="15–50"
+          width={120}
+        />
+      </FormField>
 
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Age</Text>
-          <TextInput
-            value={ageText}
-            onChangeText={setAgeText}
-            keyboardType="number-pad"
-            maxLength={2}
-            textAlign="center"
-            placeholder="15–50"
-            placeholderTextColor={PLACEHOLDER_COLOR}
-            onFocus={() => setFocused("age")}
-            onBlur={() => setFocused(null)}
-            style={[INPUT, { width: 120 }, focused === "age" && INPUT_FOCUSED]}
-          />
-          {showErrors && ageError ? <Text className="text-sm text-danger">{ageError}</Text> : null}
-        </View>
+      <FormField
+        label="Overall"
+        error={showErrors ? overallError : null}
+        footer={<OverallHistory entries={history} onRemove={onRemoveHistoryEntry} />}
+      >
+        <FormInput
+          value={overallText}
+          onChangeText={setOverallText}
+          keyboardType="number-pad"
+          maxLength={2}
+          placeholder="0–99"
+          width={120}
+        />
+      </FormField>
 
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Overall</Text>
-          <TextInput
-            value={overallText}
-            onChangeText={setOverallText}
-            keyboardType="number-pad"
-            maxLength={2}
-            textAlign="center"
-            placeholder="0–99"
-            placeholderTextColor={PLACEHOLDER_COLOR}
-            onFocus={() => setFocused("overall")}
-            onBlur={() => setFocused(null)}
-            style={[INPUT, { width: 120 }, focused === "overall" && INPUT_FOCUSED]}
-          />
-          {showErrors && overallError ? <Text className="text-sm text-danger">{overallError}</Text> : null}
-          <OverallHistory entries={history} onRemove={onRemoveHistoryEntry} />
-        </View>
+      <FormField label="Potential" error={showErrors ? potentialError : null}>
+        <ChipGroup options={potentials} value={potential} onChange={setPotential} />
+      </FormField>
 
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Potential</Text>
-          <View style={CHIPS}>
-            {potentials.map((option) => (
-              <Chip key={option} label={option} selected={option === potential} onPress={() => setPotential(option)} />
-            ))}
-          </View>
-          {showErrors && potentialError ? <Text className="text-sm text-danger">{potentialError}</Text> : null}
-        </View>
-
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Confidence</Text>
-          <View style={CHIPS}>
-            {CONFIDENCES.map((option) => (
-              <Chip key={option} label={option} selected={option === confidence} onPress={() => setConfidence(option)} />
-            ))}
-          </View>
-          {showErrors && confidenceError ? <Text className="text-sm text-danger">{confidenceError}</Text> : null}
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <FormField label="Confidence" error={showErrors ? confidenceError : null}>
+        <ChipGroup options={CONFIDENCES} value={confidence} onChange={setConfidence} />
+      </FormField>
+    </FormScreen>
   );
 }

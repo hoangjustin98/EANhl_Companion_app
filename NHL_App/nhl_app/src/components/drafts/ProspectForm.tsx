@@ -1,9 +1,12 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Chip } from "@/components/Chip";
-import { FormHeader } from "@/components/FormHeader";
-import { BODY, CHIPS, FIELD, INPUT, INPUT_FOCUSED, PLACEHOLDER_COLOR } from "@/components/formStyles";
+import { ChipGroup } from "@/components/ChipGroup";
+import { FormField } from "@/components/FormField";
+import { FormInput } from "@/components/FormInput";
+import { FormModal, FormScreen } from "@/components/FormModal";
+import { CHIPS } from "@/components/formStyles";
 import { OverallHistory } from "@/components/OverallHistory";
 import type { ProspectInput } from "@/db/drafts";
 import type { OverallEntry, Position, PotentialConfidence, Prospect } from "@/db/types";
@@ -35,10 +38,9 @@ type ProspectFormProps = {
 
 export function ProspectForm({ visible, ...props }: ProspectFormProps) {
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={props.onCancel}>
-      {/* Remount the fields each time the form opens so they start from `prospect`. */}
-      {visible ? <ProspectFields {...props} /> : null}
-    </Modal>
+    <FormModal visible={visible} onCancel={props.onCancel}>
+      <ProspectFields {...props} />
+    </FormModal>
   );
 }
 
@@ -60,7 +62,6 @@ function ProspectFields({
   const [potential, setPotential] = useState<string | null>(prospect?.potential ?? null);
   const [confidence, setConfidence] = useState<PotentialConfidence | null>(prospect?.confidence ?? null);
   const [pickId, setPickId] = useState<number | null>(prospect ? prospect.draftPickId : initialPickId);
-  const [focused, setFocused] = useState<"name" | "age" | "overall" | null>(null);
   const [showErrors, setShowErrors] = useState(false);
 
   const potentials = position ? potentialsFor(position) : [];
@@ -99,116 +100,75 @@ function ProspectFields({
     onSubmit({ name: trimmedName, position, overall, age, potential, confidence, draftPickId: pickId });
   };
 
-  const error = (message: string | null) =>
-    showErrors && message ? <Text className="text-sm text-danger">{message}</Text> : null;
-
   return (
-    <KeyboardAvoidingView className="flex-1 bg-surface" behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <FormHeader title={title} saving={saving} onCancel={onCancel} onSave={save} />
-      <ScrollView contentContainerStyle={BODY} keyboardShouldPersistTaps="handled">
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Name</Text>
-          <TextInput
-            value={name}
-            onChangeText={setName}
-            maxLength={MAX_NAME_LENGTH}
-            autoCapitalize="words"
-            autoCorrect={false}
-            autoFocus={prospect === null}
-            textAlign="center"
-            placeholder="Prospect name"
-            placeholderTextColor={PLACEHOLDER_COLOR}
-            onFocus={() => setFocused("name")}
-            onBlur={() => setFocused(null)}
-            style={[INPUT, { width: "100%" }, focused === "name" && INPUT_FOCUSED]}
-          />
-          {error(nameError)}
-        </View>
+    <FormScreen title={title} saving={saving} onCancel={onCancel} onSave={save}>
+      <FormField label="Name" error={showErrors ? nameError : null}>
+        <FormInput
+          value={name}
+          onChangeText={setName}
+          maxLength={MAX_NAME_LENGTH}
+          autoCapitalize="words"
+          autoCorrect={false}
+          autoFocus={prospect === null}
+          placeholder="Prospect name"
+        />
+      </FormField>
 
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Position</Text>
-          <View style={CHIPS}>
-            {POSITIONS.map((option) => (
-              <Chip key={option} label={option} selected={option === position} onPress={() => choosePosition(option)} />
-            ))}
-          </View>
-          {error(positionError)}
-        </View>
+      <FormField label="Position" error={showErrors ? positionError : null}>
+        <ChipGroup options={POSITIONS} value={position} onChange={choosePosition} />
+      </FormField>
 
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Age</Text>
-          <TextInput
-            value={ageText}
-            onChangeText={setAgeText}
-            keyboardType="number-pad"
-            maxLength={2}
-            textAlign="center"
-            placeholder="15–50"
-            placeholderTextColor={PLACEHOLDER_COLOR}
-            onFocus={() => setFocused("age")}
-            onBlur={() => setFocused(null)}
-            style={[INPUT, { width: 120 }, focused === "age" && INPUT_FOCUSED]}
-          />
-          {error(ageError)}
-        </View>
+      <FormField label="Age" error={showErrors ? ageError : null}>
+        <FormInput
+          value={ageText}
+          onChangeText={setAgeText}
+          keyboardType="number-pad"
+          maxLength={2}
+          placeholder="15–50"
+          width={120}
+        />
+      </FormField>
 
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Overall</Text>
-          <TextInput
-            value={overallText}
-            onChangeText={setOverallText}
-            keyboardType="number-pad"
-            maxLength={2}
-            textAlign="center"
-            placeholder="0–99"
-            placeholderTextColor={PLACEHOLDER_COLOR}
-            onFocus={() => setFocused("overall")}
-            onBlur={() => setFocused(null)}
-            style={[INPUT, { width: 120 }, focused === "overall" && INPUT_FOCUSED]}
-          />
-          {error(overallError)}
-          <OverallHistory entries={history} onRemove={onRemoveHistoryEntry} />
-        </View>
+      <FormField
+        label="Overall"
+        error={showErrors ? overallError : null}
+        footer={<OverallHistory entries={history} onRemove={onRemoveHistoryEntry} />}
+      >
+        <FormInput
+          value={overallText}
+          onChangeText={setOverallText}
+          keyboardType="number-pad"
+          maxLength={2}
+          placeholder="0–99"
+          width={120}
+        />
+      </FormField>
 
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Potential</Text>
-          {position === null ? (
-            <Text className="text-base text-faint">Choose a position first</Text>
-          ) : (
-            <View style={CHIPS}>
-              {potentials.map((option) => (
-                <Chip key={option} label={option} selected={option === potential} onPress={() => setPotential(option)} />
-              ))}
-            </View>
-          )}
-          {position !== null ? error(potentialError) : null}
-        </View>
+      <FormField label="Potential" error={showErrors && position !== null ? potentialError : null}>
+        {position === null ? (
+          <Text className="text-base text-faint">Choose a position first</Text>
+        ) : (
+          <ChipGroup options={potentials} value={potential} onChange={setPotential} />
+        )}
+      </FormField>
 
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Confidence</Text>
-          <View style={CHIPS}>
-            {CONFIDENCES.map((option) => (
-              <Chip key={option} label={option} selected={option === confidence} onPress={() => setConfidence(option)} />
-            ))}
-          </View>
-          {error(confidenceError)}
-        </View>
+      <FormField label="Confidence" error={showErrors ? confidenceError : null}>
+        <ChipGroup options={CONFIDENCES} value={confidence} onChange={setConfidence} />
+      </FormField>
 
-        <View style={FIELD}>
-          <Text className="text-base font-semibold text-muted">Pick</Text>
-          <View style={CHIPS}>
-            <Chip label="No pick" selected={pickId === null} onPress={() => setPickId(null)} />
-            {openPicks.map((pick) => (
-              <Chip
-                key={pick.id}
-                label={`#${pick.overallPick}`}
-                selected={pick.id === pickId}
-                onPress={() => setPickId(pick.id)}
-              />
-            ))}
-          </View>
+      <FormField label="Pick">
+        <View style={CHIPS}>
+          <Chip label="No pick" selected={pickId === null} onPress={() => setPickId(null)} />
+          {openPicks.map((pick) => (
+            <Chip
+              key={pick.id}
+              label={`#${pick.overallPick}`}
+              selected={pick.id === pickId}
+              onPress={() => setPickId(pick.id)}
+            />
+          ))}
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </FormField>
+    </FormScreen>
   );
 }
