@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 
+import { confirmNewSeason, showSaveError } from "@/components/alerts";
 import { Button } from "@/components/Button";
 import { SlotSheet, type SheetActionItem } from "@/components/lineups/SlotSheet";
 import { RegionCard } from "@/components/scouting/RegionCard";
@@ -32,7 +33,6 @@ import {
   SCOUTING_AREAS,
   SCOUTING_REGIONS,
 } from "@/lib/scouting";
-import { NEW_SEASON_MESSAGE } from "@/lib/season";
 import { COLORS } from "@/lib/theme";
 
 // Plain styles: the contentContainerClassName spacing didn't show on the phone.
@@ -60,10 +60,6 @@ export default function ScoutingScreen() {
     return <StatusView kind="empty" message="Franchise not found" />;
   }
   return <ScoutingLoader franchiseId={franchiseId} />;
-}
-
-function showSaveError(error: Error) {
-  Alert.alert("Couldn't save the change.", error.message);
 }
 
 function ScoutingLoader({ franchiseId }: { franchiseId: number }) {
@@ -137,13 +133,6 @@ function ScoutingView({ franchiseId, data }: { franchiseId: number; data: Scouti
         style: "destructive",
         onPress: () => deleteReminder.mutate(reminder.id, { onError: showSaveError }),
       },
-    ]);
-  };
-
-  const confirmNewSeason = () => {
-    Alert.alert("Start a new season?", NEW_SEASON_MESSAGE, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Start", onPress: () => startNewSeason.mutate(undefined, { onError: showSaveError }) },
     ]);
   };
 
@@ -273,7 +262,7 @@ function ScoutingView({ franchiseId, data }: { franchiseId: number; data: Scouti
             onPress={() => setForm({ kind: "reminder", reminder: null })}
           />
           <Pressable
-            onPress={confirmNewSeason}
+            onPress={() => confirmNewSeason(() => startNewSeason.mutate(undefined, { onError: showSaveError }))}
             accessibilityRole="button"
             style={NEUTRAL_BUTTON}
             className="bg-surface active:opacity-60"

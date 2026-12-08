@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
 
+import { confirmNewSeason, confirmRemoveOverall, showSaveError } from "@/components/alerts";
 import { Button } from "@/components/Button";
 import { SectionHeader } from "@/components/Card";
 import { LineCard, type LineCardSlot } from "@/components/lineups/LineCard";
@@ -11,7 +12,7 @@ import { SegmentedControl } from "@/components/SegmentedControl";
 import { StatusView } from "@/components/StatusView";
 import { EditTheme } from "@/components/ThemeProvider";
 import type { PlayerInput } from "@/db/players";
-import type { LineupSlot, OverallEntry, Player, Roster, UnitWithPlayers } from "@/db/types";
+import type { LineupSlot, Player, Roster, UnitWithPlayers } from "@/db/types";
 import { useFranchiseIdParam } from "@/hooks/useFranchiseIdParam";
 import { useStartNewSeason } from "@/hooks/useFranchiseMutations";
 import { useOverallHistory } from "@/hooks/useOverallHistory";
@@ -28,7 +29,6 @@ import { useSpecialTeams } from "@/hooks/useSpecialTeams";
 import { useClearUnitSpot, useSetUnitSpot } from "@/hooks/useSpecialTeamsMutations";
 import { buildLineup, comparePositions, fitsSlot } from "@/lib/lineup";
 import { isDressed, roleGroup, targetOf, type MoveTarget, type PositionGroup } from "@/lib/lineupMoves";
-import { NEW_SEASON_MESSAGE } from "@/lib/season";
 import { unitSpots } from "@/lib/specialTeams";
 
 type LineupView = "lines" | "specialTeams";
@@ -68,10 +68,6 @@ export default function LineupsScreen() {
     return <StatusView kind="empty" message="Franchise not found" />;
   }
   return <Lineups franchiseId={franchiseId} />;
-}
-
-function showSaveError(error: Error) {
-  Alert.alert("Couldn't save the change.", error.message);
 }
 
 function Lineups({ franchiseId }: { franchiseId: number }) {
@@ -150,24 +146,6 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
     ]);
   };
 
-  const confirmNewSeason = () => {
-    Alert.alert("Start a new season?", NEW_SEASON_MESSAGE, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Start", onPress: () => startNewSeason.mutate(undefined, { onError: showSaveError }) },
-    ]);
-  };
-
-  const confirmRemoveOverall = (entry: OverallEntry) => {
-    Alert.alert(`Remove ${entry.overall} from the history?`, undefined, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Remove",
-        style: "destructive",
-        onPress: () => deleteOverallEntry.mutate(entry.id, { onError: showSaveError }),
-      },
-    ]);
-  };
-
   const submitForm = (input: PlayerInput) => {
     if (!form) return;
     const close = () => setForm(null);
@@ -237,7 +215,11 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
               <Button label="+ Add player" variant="outline" onPress={() => setForm({ mode: "add" })} />
             ) : null}
           </EditTheme>
-          <Button label="Start new season" variant="outline" onPress={confirmNewSeason} />
+          <Button
+            label="Start new season"
+            variant="outline"
+            onPress={() => confirmNewSeason(() => startNewSeason.mutate(undefined, { onError: showSaveError }))}
+          />
         </View>
       </View>
 
@@ -283,7 +265,9 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
         }
         saving={addPlayer.isPending || updatePlayer.isPending}
         history={history.data ?? []}
-        onRemoveHistoryEntry={confirmRemoveOverall}
+        onRemoveHistoryEntry={(entry) =>
+          confirmRemoveOverall(entry, () => deleteOverallEntry.mutate(entry.id, { onError: showSaveError }))
+        }
         onSubmit={submitForm}
         onCancel={() => setForm(null)}
       />

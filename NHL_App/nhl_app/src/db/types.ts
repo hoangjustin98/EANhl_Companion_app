@@ -55,12 +55,6 @@ export type SpecialTeamsUnit = {
 export type UnitPlayerSpot = Player & { spot: number };
 export type UnitWithPlayers = SpecialTeamsUnit & { players: UnitPlayerSpot[] };
 
-export type UnitPlayer = {
-  unitId: number;
-  playerId: number;
-  sortOrder: number;
-};
-
 export type DraftClass = {
   id: number;
   franchiseId: number;

@@ -34,6 +34,11 @@ export function potentialsFor(position: Position): readonly string[] {
   return POTENTIALS[positionGroup(position)];
 }
 
+/** The potential if it's still valid at the new position, otherwise null. */
+export function keepPotential(potential: string | null, position: Position): string | null {
+  return potential !== null && potentialsFor(position).includes(potential) ? potential : null;
+}
+
 /** A prospect can become a player once they have the details a player needs. */
 export function canJoinTeam(prospect: Prospect): prospect is Prospect & { position: Position; overall: number } {
   return prospect.position !== null && prospect.overall !== null;
