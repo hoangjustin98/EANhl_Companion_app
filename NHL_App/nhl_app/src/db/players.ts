@@ -5,6 +5,7 @@ import {
   placementAfterGroupChange,
   placementForNewPlayer,
   roleGroup,
+  spotOf,
   type Placement,
 } from "@/lib/lineupMoves";
 
@@ -20,15 +21,16 @@ export type PlayerInput = {
   confidence: PotentialConfidence | null;
 };
 
+/** Adds a player to one of the franchise's teams and returns their id. */
 export async function addPlayer(
   db: SQLiteDatabase,
   franchiseId: number,
   roster: Roster,
   input: PlayerInput,
-): Promise<void> {
+): Promise<number> {
   const players = await getRoster(db, franchiseId, roster);
   const spot = placementForNewPlayer(players, input.position);
-  await db.runAsync(
+  const result = await db.runAsync(
     `INSERT INTO players (franchise_id, roster, name, position, overall, age, potential, confidence, role, line, slot)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     franchiseId,
@@ -43,6 +45,7 @@ export async function addPlayer(
     spot.line,
     spot.slot,
   );
+  return result.lastInsertRowId;
 }
 
 export async function updatePlayer(
@@ -51,11 +54,7 @@ export async function updatePlayer(
   input: PlayerInput,
 ): Promise<void> {
   const players = await getRoster(db, player.franchiseId, player.roster);
-  const spot = placementAfterGroupChange(players, player, input.position) ?? {
-    role: player.role,
-    line: player.line,
-    slot: player.slot,
-  };
+  const spot = placementAfterGroupChange(players, player, input.position) ?? spotOf(player);
   await db.withTransactionAsync(async () => {
     if (input.overall !== player.overall) {
       await db.runAsync("INSERT INTO overall_history (player_id, overall) VALUES (?, ?)", player.id, player.overall);

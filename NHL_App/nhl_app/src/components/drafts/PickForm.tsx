@@ -7,6 +7,7 @@ import { FormModal, FormScreen } from "@/components/FormModal";
 import type { PickInput } from "@/db/drafts";
 import type { LeagueSize } from "@/db/types";
 import { maxPick, toRoundPick } from "@/lib/draft";
+import { parseWhole } from "@/lib/number";
 
 const MAX_NOTE_LENGTH = 40;
 
@@ -36,18 +37,17 @@ function PickFields({ title, initial, leagueSize, takenPicks, saving, onSubmit, 
   const [showErrors, setShowErrors] = useState(false);
 
   const max = maxPick(leagueSize);
-  const pick = Number(pickText);
-  const inRange = pickText.trim() !== "" && Number.isInteger(pick) && pick >= 1 && pick <= max;
+  const pick = parseWhole(pickText, 1, max);
   let pickError: string | null = null;
-  if (!inRange) {
+  if (pick === null) {
     pickError = `Pick must be between 1 and ${max}.`;
   } else if (takenPicks.includes(pick)) {
     pickError = `You already have pick #${pick} in this class.`;
   }
-  const roundPick = inRange ? toRoundPick(pick, leagueSize) : null;
+  const roundPick = pick !== null ? toRoundPick(pick, leagueSize) : null;
 
   const save = () => {
-    if (pickError) {
+    if (pickError || pick === null) {
       setShowErrors(true);
       return;
     }

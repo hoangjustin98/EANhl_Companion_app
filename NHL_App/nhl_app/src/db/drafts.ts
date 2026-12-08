@@ -1,9 +1,8 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
 import { canJoinTeam } from "@/lib/draft";
-import { placementForNewPlayer } from "@/lib/lineupMoves";
 
-import { getRoster } from "./lineups";
+import { addPlayer } from "./players";
 import type {
   DraftClass,
   DraftClassWithItems,
@@ -167,28 +166,12 @@ export async function signProspect(
   if (!canJoinTeam(prospect)) {
     throw new Error(`${prospect.name} needs a position and overall first.`);
   }
-  const players = await getRoster(db, franchiseId, roster);
-  const spot = placementForNewPlayer(players, prospect.position);
   await db.withTransactionAsync(async () => {
-    const result = await db.runAsync(
-      `INSERT INTO players (franchise_id, roster, name, position, overall, age, potential, confidence, role, line, slot)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      franchiseId,
-      roster,
-      prospect.name,
-      prospect.position,
-      prospect.overall,
-      prospect.age,
-      prospect.potential,
-      prospect.confidence,
-      spot.role,
-      spot.line,
-      spot.slot,
-    );
+    const playerId = await addPlayer(db, franchiseId, roster, prospect);
     // Hand the history to the player first; deleting the prospect would cascade it away.
     await db.runAsync(
       "UPDATE overall_history SET player_id = ?, prospect_id = NULL WHERE prospect_id = ?",
-      result.lastInsertRowId,
+      playerId,
       prospect.id,
     );
     await db.runAsync("DELETE FROM prospects WHERE id = ?", prospect.id);

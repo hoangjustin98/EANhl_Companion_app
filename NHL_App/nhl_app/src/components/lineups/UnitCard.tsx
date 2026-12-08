@@ -1,14 +1,14 @@
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 import { Card } from "@/components/Card";
 import type { UnitWithPlayers } from "@/db/types";
 import { unitSpots } from "@/lib/specialTeams";
 
+import { CardTitle } from "./CardTitle";
 import { PlayerSlot } from "./PlayerSlot";
 
 // Plain styles: some Tailwind layout classes didn't apply on the phone.
 const BODY = { gap: 12, paddingHorizontal: 16, paddingVertical: 14 } as const;
-const TITLE = { fontSize: 12, fontWeight: "800", letterSpacing: 1.2, textTransform: "uppercase", textAlign: "center" } as const;
 const ROWS = { gap: 10 } as const;
 const ROW = { flexDirection: "row", gap: 10 } as const;
 
@@ -29,9 +29,7 @@ export function UnitCard({ unit, onPressSpot }: UnitCardProps) {
   return (
     <Card>
       <View style={BODY}>
-        <Text style={TITLE} className="text-muted">
-          {unit.name}
-        </Text>
+        <CardTitle title={unit.name} />
         <View style={ROWS}>
           {rows.map((row) => (
             <View key={row[0]} style={ROW}>

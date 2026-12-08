@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
 
-import { confirmNewSeason, confirmRemoveOverall, showSaveError } from "@/components/alerts";
+import { confirmDestructive, confirmNewSeason, confirmRemoveOverall, showSaveError } from "@/components/alerts";
 import { Button } from "@/components/Button";
 import { SectionHeader } from "@/components/Card";
 import { LineCard, type LineCardSlot } from "@/components/lineups/LineCard";
 import { PlayerForm } from "@/components/lineups/PlayerForm";
-import { SlotSheet, type SheetActionItem, type SheetCandidate } from "@/components/lineups/SlotSheet";
 import { UnitCard } from "@/components/lineups/UnitCard";
 import { SegmentedControl } from "@/components/SegmentedControl";
+import { SlotSheet, type SheetActionItem, type SheetCandidate } from "@/components/SlotSheet";
 import { StatusView } from "@/components/StatusView";
 import { EditTheme } from "@/components/ThemeProvider";
 import type { PlayerInput } from "@/db/players";
@@ -136,14 +136,12 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
 
   const confirmRelease = (player: Player) => {
     setSheet(null);
-    Alert.alert(`Release ${player.name}?`, "They'll be removed from the lineup and any special-teams units.", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Release",
-        style: "destructive",
-        onPress: () => releasePlayer.mutate(player.id, { onError: showSaveError }),
-      },
-    ]);
+    confirmDestructive({
+      title: `Release ${player.name}?`,
+      message: "They'll be removed from the lineup and any special-teams units.",
+      action: "Release",
+      onConfirm: () => releasePlayer.mutate(player.id, { onError: showSaveError }),
+    });
   };
 
   const submitForm = (input: PlayerInput) => {

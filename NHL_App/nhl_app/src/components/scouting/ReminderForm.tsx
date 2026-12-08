@@ -9,6 +9,7 @@ import { FormModal, FormScreen } from "@/components/FormModal";
 import { CHIPS } from "@/components/formStyles";
 import type { ReminderInput } from "@/db/scouting";
 import type { ScoutingReminder } from "@/db/types";
+import { parseWhole } from "@/lib/number";
 import {
   daysInMonth,
   formatReminderDate,
@@ -45,11 +46,10 @@ function useDateField(initial: string | null) {
   const parsed = initial ? parseReminderDate(initial) : null;
   const [month, setMonth] = useState<number | null>(parsed?.month ?? null);
   const [dayText, setDayText] = useState(parsed ? String(parsed.day) : "");
-  const day = Number(dayText);
   const maxDay = month ? daysInMonth(month) : 31;
-  const dayValid = dayText.trim() !== "" && Number.isInteger(day) && day >= 1 && day <= maxDay;
-  const date = month !== null && dayValid ? toReminderDate(month, day) : null;
-  return { month, setMonth, dayText, setDayText, maxDay, dayValid, date };
+  const day = parseWhole(dayText, 1, maxDay);
+  const date = month !== null && day !== null ? toReminderDate(month, day) : null;
+  return { month, setMonth, dayText, setDayText, maxDay, day, date };
 }
 
 function ReminderFields({ title, reminder, saving, onSubmit, onCancel }: Omit<ReminderFormProps, "visible">) {
@@ -65,7 +65,7 @@ function ReminderFields({ title, reminder, saving, onSubmit, onCancel }: Omit<Re
   let startError: string | null = null;
   if (start.month === null) {
     startError = "Choose a month";
-  } else if (!start.dayValid) {
+  } else if (start.day === null) {
     startError = `Day must be 1–${start.maxDay}`;
   } else if (afterSeason(start.date)) {
     startError = `Scouting ends ${seasonEnd}.`;
@@ -73,7 +73,7 @@ function ReminderFields({ title, reminder, saving, onSubmit, onCancel }: Omit<Re
 
   let endError: string | null = null;
   if (end.month !== null) {
-    if (!end.dayValid) {
+    if (end.day === null) {
       endError = `Day must be 1–${end.maxDay}`;
     } else if (afterSeason(end.date)) {
       endError = `Scouting ends ${seasonEnd}.`;

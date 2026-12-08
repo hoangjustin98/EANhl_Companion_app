@@ -17,9 +17,20 @@ export function confirmNewSeason(onStart: () => void) {
   );
 }
 
-export function confirmRemoveOverall(entry: OverallEntry, onRemove: () => void) {
-  Alert.alert(`Remove ${entry.overall} from the history?`, undefined, [
+type DestructiveAlert = { title: string; message?: string; action: string; onConfirm: () => void };
+
+/** Asks before something that can't be undone. */
+export function confirmDestructive({ title, message, action, onConfirm }: DestructiveAlert) {
+  Alert.alert(title, message, [
     { text: "Cancel", style: "cancel" },
-    { text: "Remove", style: "destructive", onPress: onRemove },
+    { text: action, style: "destructive", onPress: onConfirm },
   ]);
+}
+
+export function confirmRemoveOverall(entry: OverallEntry, onRemove: () => void) {
+  confirmDestructive({
+    title: `Remove ${entry.overall} from the history?`,
+    action: "Remove",
+    onConfirm: onRemove,
+  });
 }

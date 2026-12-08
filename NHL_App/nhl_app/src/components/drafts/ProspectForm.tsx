@@ -12,9 +12,9 @@ import type { ProspectInput } from "@/db/drafts";
 import type { OverallEntry, Position, PotentialConfidence, Prospect } from "@/db/types";
 import { MAX_AGE, MIN_AGE, validateAge } from "@/lib/age";
 import { CONFIDENCES, keepPotential, potentialsFor } from "@/lib/draft";
+import { POSITIONS } from "@/lib/lineup";
 import { validateOverall } from "@/lib/overall";
 
-const POSITIONS: Position[] = ["LW", "C", "RW", "LD", "RD", "L/RD", "R/LD", "G"];
 const MAX_NAME_LENGTH = 30;
 
 type PickOption = { id: number; overallPick: number };
