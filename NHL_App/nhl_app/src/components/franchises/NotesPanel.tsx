@@ -20,25 +20,26 @@ const TEXT_BOX = { height: 200, paddingVertical: 10, fontSize: 16, textAlignVert
 const BUTTONS = { flexDirection: "row", justifyContent: "flex-end", gap: 8 } as const;
 
 type NotesPanelProps = {
-  notes: string;
+  text: string;
+  onChangeText: (text: string) => void;
   saving: boolean;
-  onSave: (notes: string) => void;
-  onClose: () => void;
+  /** Also called when tapping outside the panel. */
+  onSave: () => void;
+  onCancel: () => void;
 };
 
-/** Drops down over the franchise's tabs; mount it only while open so it starts from the saved notes. */
-export function NotesPanel({ notes, saving, onSave, onClose }: NotesPanelProps) {
-  const [text, setText] = useState(notes);
+/** Drops down over the franchise's tabs. */
+export function NotesPanel({ text, onChangeText, saving, onSave, onCancel }: NotesPanelProps) {
   const [focused, setFocused] = useState(false);
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <Pressable style={BACKDROP} onPress={onClose} accessibilityLabel="Close notes" />
+      <Pressable style={BACKDROP} onPress={onSave} accessibilityLabel="Save and close notes" />
       <View style={PANEL}>
         <Text className="text-lg font-bold text-fg">Notes</Text>
         <TextInput
           value={text}
-          onChangeText={setText}
+          onChangeText={onChangeText}
           multiline
           autoFocus
           maxLength={MAX_NOTES_LENGTH}
@@ -49,8 +50,8 @@ export function NotesPanel({ notes, saving, onSave, onClose }: NotesPanelProps) 
           style={[INPUT, TEXT_BOX, focused && INPUT_FOCUSED]}
         />
         <View style={BUTTONS}>
-          <Button label="Cancel" variant="ghost" onPress={onClose} />
-          <Button label="Save" onPress={() => onSave(text)} disabled={saving} />
+          <Button label="Cancel" variant="ghost" onPress={onCancel} />
+          <Button label="Save" onPress={onSave} disabled={saving} />
         </View>
       </View>
     </View>

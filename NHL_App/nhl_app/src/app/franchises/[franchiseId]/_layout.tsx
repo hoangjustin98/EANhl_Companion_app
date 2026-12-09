@@ -42,7 +42,8 @@ export default function FranchiseLayout() {
 
 function FranchiseTabs({ franchiseId }: { franchiseId: number }) {
   const { data: franchise, isPending, error } = useFranchise(franchiseId);
-  const [notesOpen, setNotesOpen] = useState(false);
+  // The text being edited, or null while the notes are closed.
+  const [draft, setDraft] = useState<string | null>(null);
   const setNotes = useSetFranchiseNotes(franchiseId);
 
   if (isPending) {
@@ -56,11 +57,17 @@ function FranchiseTabs({ franchiseId }: { franchiseId: number }) {
   }
 
   const hasNotes = franchise.notes.trim() !== "";
-  const saveNotes = (text: string) =>
-    setNotes.mutate(text, {
-      onSuccess: () => setNotesOpen(false),
-      onError: showSaveError,
-    });
+  const notesOpen = draft !== null;
+  const saveNotes = () => {
+    if (draft === null || setNotes.isPending) {
+      return;
+    }
+    if (draft === franchise.notes) {
+      setDraft(null);
+      return;
+    }
+    setNotes.mutate(draft, { onSuccess: () => setDraft(null), onError: showSaveError });
+  };
   const headerText = readableText(franchise.primaryColor);
 
   return (
@@ -72,7 +79,7 @@ function FranchiseTabs({ franchiseId }: { franchiseId: number }) {
           headerTintColor: headerText,
           headerRight: () => (
             <Pressable
-              onPress={() => setNotesOpen(!notesOpen)}
+              onPress={notesOpen ? saveNotes : () => setDraft(franchise.notes)}
               accessibilityRole="button"
               accessibilityLabel="Franchise notes"
               accessibilityState={{ expanded: notesOpen }}
@@ -114,10 +121,11 @@ function FranchiseTabs({ franchiseId }: { franchiseId: number }) {
       </Tabs>
       {notesOpen ? (
         <NotesPanel
-          notes={franchise.notes}
+          text={draft}
+          onChangeText={setDraft}
           saving={setNotes.isPending}
           onSave={saveNotes}
-          onClose={() => setNotesOpen(false)}
+          onCancel={() => setDraft(null)}
         />
       ) : null}
     </TeamThemeProvider>
