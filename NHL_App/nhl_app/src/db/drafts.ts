@@ -29,7 +29,7 @@ export async function getDraftClasses(db: SQLiteDatabase, franchiseId: number): 
     `SELECT id, franchise_id AS franchiseId, label, sort_order AS sortOrder
      FROM draft_classes
      WHERE franchise_id = ?
-     ORDER BY sort_order, id`,
+     ORDER BY sort_order DESC, id DESC`,
     franchiseId,
   );
   const picks = await db.getAllAsync<DraftPick>(

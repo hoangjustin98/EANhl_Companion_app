@@ -17,6 +17,18 @@ export function confirmNewSeason(onStart: () => void) {
   );
 }
 
+export function confirmNewSeasonBeforeClass(onStart: () => void, onSkip: () => void) {
+  Alert.alert(
+    "Start a new season first?",
+    "Every player and prospect ages by 1 and scouting reminders are unchecked. Do this before adding the new class so its prospects don't age straight away.",
+    [
+      { text: "Cancel", style: "cancel" },
+      { text: "Not now", onPress: onSkip },
+      { text: "Start new season", onPress: onStart },
+    ],
+  );
+}
+
 type DestructiveAlert = { title: string; message?: string; action: string; onConfirm: () => void };
 
 /** Asks before something that can't be undone. */

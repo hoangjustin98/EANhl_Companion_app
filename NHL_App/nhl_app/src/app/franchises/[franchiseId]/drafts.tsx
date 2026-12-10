@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 
-import { confirmDestructive, confirmRemoveOverall, showSaveError } from "@/components/alerts";
+import {
+  confirmDestructive,
+  confirmNewSeasonBeforeClass,
+  confirmRemoveOverall,
+  showSaveError,
+} from "@/components/alerts";
 import { Button } from "@/components/Button";
 import { SectionHeader } from "@/components/Card";
 import { Chip } from "@/components/Chip";
@@ -11,7 +16,6 @@ import { PickForm } from "@/components/drafts/PickForm";
 import { PickRow } from "@/components/drafts/PickRow";
 import { ProspectForm } from "@/components/drafts/ProspectForm";
 import { ProspectRow } from "@/components/drafts/ProspectRow";
-import { LeagueSizeControl } from "@/components/LeagueSizeControl";
 import { SlotSheet, type SheetActionItem } from "@/components/SlotSheet";
 import { StatusView } from "@/components/StatusView";
 import { useTheme } from "@/components/ThemeProvider";
@@ -26,13 +30,13 @@ import {
   useDeletePick,
   useDeleteProspect,
   useRenameDraftClass,
-  useSetLeagueSize,
   useSignProspect,
   useUpdatePick,
   useUpdateProspect,
 } from "@/hooks/useDraftMutations";
 import { useFranchise } from "@/hooks/useFranchise";
 import { useFranchiseIdParam } from "@/hooks/useFranchiseIdParam";
+import { useStartNewSeason } from "@/hooks/useFranchiseMutations";
 import { useOverallHistory } from "@/hooks/useOverallHistory";
 import { useDeleteOverallEntry } from "@/hooks/useOverallHistoryMutations";
 import { canJoinTeam, toRoundPick } from "@/lib/draft";
@@ -80,7 +84,7 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
 
-  const setLeagueSize = useSetLeagueSize(franchise.id);
+  const startNewSeason = useStartNewSeason(franchise.id);
   const addClass = useAddDraftClass(franchise.id);
   const renameClass = useRenameDraftClass(franchise.id);
   const deleteClass = useDeleteDraftClass(franchise.id);
@@ -103,6 +107,18 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
     selected?.prospects.find((prospect) => prospect.draftPickId === pick.id) ?? null;
 
   const closeForm = () => setForm(null);
+
+  const newClass = () => {
+    const openForm = () => setForm({ kind: "class", mode: "add" });
+    if (classes.length === 0) {
+      openForm();
+      return;
+    }
+    confirmNewSeasonBeforeClass(
+      () => startNewSeason.mutate(undefined, { onSuccess: openForm, onError: showSaveError }),
+      openForm,
+    );
+  };
 
   const submitClass = (label: string) => {
     if (form?.kind !== "class") {
@@ -227,11 +243,6 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
   return (
     <>
       <ScrollView className="flex-1 bg-bg" contentContainerStyle={CONTENT}>
-        <LeagueSizeControl
-          value={franchise.leagueSize}
-          onChange={(leagueSize) => setLeagueSize.mutate(leagueSize, { onError: showSaveError })}
-        />
-
         <DraftCalculator
           leagueSize={franchise.leagueSize}
           addTarget={
@@ -250,6 +261,7 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
           }
         />
 
+        <Button label="+ New class" variant="dashed" block onPress={newClass} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={CHIP_ROW}>
           {classes.map((draftClass) => (
             <Chip
@@ -259,7 +271,6 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
               onPress={() => setSelectedId(draftClass.id)}
             />
           ))}
-          <Button label="+ New class" variant="dashed" onPress={() => setForm({ kind: "class", mode: "add" })} />
         </ScrollView>
 
         {selected ? (

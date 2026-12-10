@@ -84,10 +84,21 @@ function FranchiseFields({ title, franchise, saving, onSubmit, onCancel }: Omit<
       </FormField>
 
       <FormField label="League size">
-        <View style={FULL_WIDTH}>
-          <LeagueSizeControl value={leagueSize} onChange={setLeagueSize} />
-        </View>
-        <Text className="text-center text-sm text-muted">33 if you created a custom team.</Text>
+        {franchise === null ? (
+          <>
+            <View style={FULL_WIDTH}>
+              <LeagueSizeControl value={leagueSize} onChange={setLeagueSize} />
+            </View>
+            <Text className="text-center text-sm text-muted">
+              {"33 if you created a custom team. This can't be changed later."}
+            </Text>
+          </>
+        ) : (
+          <>
+            <Text className="text-lg font-semibold text-fg">{leagueSize} teams</Text>
+            <Text className="text-center text-sm text-muted">Set when the franchise was created.</Text>
+          </>
+        )}
       </FormField>
 
       <FormField label="Team colours">
