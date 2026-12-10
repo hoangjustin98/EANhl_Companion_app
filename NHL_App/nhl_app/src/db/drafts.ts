@@ -48,7 +48,7 @@ export async function getDraftClasses(db: SQLiteDatabase, franchiseId: number): 
        p.name,
        p.position,
        p.overall,
-       (SELECT h.overall FROM overall_history h WHERE h.prospect_id = p.id ORDER BY h.id DESC LIMIT 1) AS previousOverall,
+       (SELECT h.overall FROM overall_history h WHERE h.prospect_id = p.id AND h.this_season = 1 ORDER BY h.id DESC LIMIT 1) AS previousOverall,
        p.age,
        p.potential,
        p.confidence

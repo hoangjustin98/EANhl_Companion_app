@@ -361,6 +361,10 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE prospects_new RENAME TO prospects;
   CREATE INDEX prospects_class ON prospects(draft_class_id);
   `,
+  // Marks history from earlier seasons so overall changes only compare within the current season.
+  `
+  ALTER TABLE overall_history ADD COLUMN this_season INTEGER NOT NULL DEFAULT 1 CHECK (this_season IN (0, 1));
+  `,
 ];
 
 export async function migrateDb(db: SQLiteDatabase): Promise<void> {
