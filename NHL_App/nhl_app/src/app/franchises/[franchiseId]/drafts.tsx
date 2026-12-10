@@ -16,6 +16,7 @@ import { PickForm } from "@/components/drafts/PickForm";
 import { PickRow } from "@/components/drafts/PickRow";
 import { ProspectForm } from "@/components/drafts/ProspectForm";
 import { ProspectRow } from "@/components/drafts/ProspectRow";
+import { PlayerDetails } from "@/components/PlayerDetails";
 import { SlotSheet, type SheetActionItem } from "@/components/SlotSheet";
 import { StatusView } from "@/components/StatusView";
 import { useTheme } from "@/components/ThemeProvider";
@@ -81,6 +82,7 @@ function DraftsLoader({ franchiseId }: { franchiseId: number }) {
 function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftClassWithItems[] }) {
   const { colors } = useTheme();
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
 
@@ -102,11 +104,17 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
   // Falls back to the first class when nothing is chosen yet or the chosen one was deleted.
   const selected = classes.find((c) => c.id === selectedId) ?? classes[0] ?? null;
   const pickNumbers = selected ? selected.picks.map((p) => p.overallPick) : [];
+  const allProspects = classes.flatMap((c) => c.prospects).sort(comparePositions);
 
   const prospectFor = (pick: DraftPick) =>
     selected?.prospects.find((prospect) => prospect.draftPickId === pick.id) ?? null;
 
   const closeForm = () => setForm(null);
+
+  const chooseClass = (classId: number) => {
+    setSelectedId(classId);
+    setShowAll(false);
+  };
 
   const newClass = () => {
     const openForm = () => setForm({ kind: "class", mode: "add" });
@@ -125,7 +133,7 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
       return;
     }
     if (form.mode === "add") {
-      addClass.mutate(label, { onSuccess: (id) => { setSelectedId(id); closeForm(); }, onError: showSaveError });
+      addClass.mutate(label, { onSuccess: (id) => { chooseClass(id); closeForm(); }, onError: showSaveError });
     } else if (selected) {
       renameClass.mutate({ classId: selected.id, label }, { onSuccess: closeForm, onError: showSaveError });
     }
@@ -142,24 +150,30 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
     }
   };
 
+  // A prospect's own class, which may not be the chosen one in the All prospects list; new prospects join the chosen class.
+  const classOf = (prospect: Prospect | null) =>
+    prospect ? (classes.find((c) => c.id === prospect.draftClassId) ?? null) : selected;
+
   const pickFor = (prospect: Prospect) =>
-    selected?.picks.find((pick) => pick.id === prospect.draftPickId) ?? null;
+    classOf(prospect)?.picks.find((pick) => pick.id === prospect.draftPickId) ?? null;
 
   // Picks no other prospect holds, plus the edited prospect's own pick.
-  const openPicksFor = (prospect: Prospect | null) =>
-    selected
-      ? selected.picks.filter(
-          (pick) => pick.id === prospect?.draftPickId || !selected.prospects.some((p) => p.draftPickId === pick.id),
+  const openPicksFor = (prospect: Prospect | null) => {
+    const draftClass = classOf(prospect);
+    return draftClass
+      ? draftClass.picks.filter(
+          (pick) => pick.id === prospect?.draftPickId || !draftClass.prospects.some((p) => p.draftPickId === pick.id),
         )
       : [];
+  };
 
   const submitProspect = (input: ProspectInput) => {
-    if (form?.kind !== "prospect" || !selected) {
+    if (form?.kind !== "prospect") {
       return;
     }
     if (form.prospect) {
       updateProspect.mutate({ prospectId: form.prospect.id, input }, { onSuccess: closeForm, onError: showSaveError });
-    } else {
+    } else if (selected) {
       addProspect.mutate({ classId: selected.id, input }, { onSuccess: closeForm, onError: showSaveError });
     }
   };
@@ -246,7 +260,7 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
         <DraftCalculator
           leagueSize={franchise.leagueSize}
           addTarget={
-            selected
+            selected && !showAll
               ? {
                   label: selected.label,
                   picks: pickNumbers,
@@ -262,18 +276,37 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
         />
 
         <Button label="+ New class" variant="dashed" block onPress={newClass} />
+        {classes.length > 0 ? <Chip label="All prospects" selected={showAll} onPress={() => setShowAll(true)} /> : null}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={CHIP_ROW}>
           {classes.map((draftClass) => (
             <Chip
               key={draftClass.id}
               label={draftClass.label}
-              selected={draftClass.id === selected?.id}
-              onPress={() => setSelectedId(draftClass.id)}
+              selected={!showAll && draftClass.id === selected?.id}
+              onPress={() => chooseClass(draftClass.id)}
             />
           ))}
         </ScrollView>
 
-        {selected ? (
+        {selected && showAll ? (
+          <View style={SECTION}>
+            <SectionHeader title="All prospects" />
+            {allProspects.length === 0 ? (
+              <Text className="py-2 text-center text-base text-muted">No prospects yet</Text>
+            ) : (
+              allProspects.map((prospect) => (
+                <ProspectRow
+                  key={prospect.id}
+                  prospect={prospect}
+                  pick={pickFor(prospect)}
+                  leagueSize={franchise.leagueSize}
+                  classLabel={classOf(prospect)?.label}
+                  onPress={() => setSheet({ kind: "prospect", prospect })}
+                />
+              ))
+            )}
+          </View>
+        ) : selected ? (
           <View style={SECTION}>
             <Pressable
               onPress={() => setSheet({ kind: "class" })}
@@ -328,7 +361,9 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
         )}
       </ScrollView>
 
-      <SlotSheet visible={sheet !== null} title={sheetTitle()} actions={sheetActions()} onClose={() => setSheet(null)} />
+      <SlotSheet visible={sheet !== null} title={sheetTitle()} actions={sheetActions()} onClose={() => setSheet(null)}>
+        {showAll && sheet?.kind === "prospect" ? <PlayerDetails player={sheet.prospect} /> : null}
+      </SlotSheet>
 
       <ClassForm
         visible={form?.kind === "class"}

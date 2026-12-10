@@ -7,6 +7,7 @@ import { SectionHeader } from "@/components/Card";
 import { LineCard, type LineCardSlot } from "@/components/lineups/LineCard";
 import { PlayerForm } from "@/components/lineups/PlayerForm";
 import { UnitCard } from "@/components/lineups/UnitCard";
+import { PlayerDetails } from "@/components/PlayerDetails";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { SlotSheet, type SheetActionItem, type SheetCandidate } from "@/components/SlotSheet";
 import { StatusView } from "@/components/StatusView";
@@ -75,6 +76,7 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
   const [view, setView] = useState<LineupView>("lines");
   const [editing, setEditing] = useState(false);
   const [sheet, setSheet] = useState<SheetState | null>(null);
+  const [viewing, setViewing] = useState<Player | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
 
   const players = useRoster(franchiseId, roster);
@@ -227,9 +229,14 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
         ) : query.error ? (
           <StatusView kind="error" message="Couldn't load this lineup." detail={query.error.message} />
         ) : view === "lines" ? (
-          <LinesView players={teamPlayers} editing={editing} onPressSpot={setSheet} />
+          <LinesView players={teamPlayers} editing={editing} onPressSpot={setSheet} onViewPlayer={setViewing} />
         ) : (
-          <SpecialTeamsView units={units.data ?? []} editing={editing} onPressSpot={setSheet} />
+          <SpecialTeamsView
+            units={units.data ?? []}
+            editing={editing}
+            onPressSpot={setSheet}
+            onViewPlayer={setViewing}
+          />
         )}
       </EditTheme>
 
@@ -245,6 +252,19 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
         onPick={pick}
         onClose={() => setSheet(null)}
       />
+
+      <SlotSheet
+        visible={viewing !== null}
+        title={viewing?.name ?? ""}
+        actions={
+          viewing
+            ? [{ label: "Edit details", onPress: () => { setViewing(null); setForm({ mode: "edit", player: viewing }); } }]
+            : []
+        }
+        onClose={() => setViewing(null)}
+      >
+        {viewing ? <PlayerDetails player={viewing} /> : null}
+      </SlotSheet>
 
       <PlayerForm
         visible={form !== null}
@@ -312,9 +332,10 @@ type LinesViewProps = {
   players: Player[];
   editing: boolean;
   onPressSpot: (sheet: SheetState) => void;
+  onViewPlayer: (player: Player | null) => void;
 };
 
-function LinesView({ players, editing, onPressSpot }: LinesViewProps) {
+function LinesView({ players, editing, onPressSpot, onViewPlayer }: LinesViewProps) {
   const lineup = buildLineup(players);
   const goalieSpots: { label: string; player: Player | null; target: MoveTarget }[] = [
     { label: "Starter", player: lineup.starter, target: { kind: "starter" } },
@@ -339,6 +360,8 @@ function LinesView({ players, editing, onPressSpot }: LinesViewProps) {
       target: null,
     });
 
+  const extrasPress = (player: Player) => (editing ? benchSheet(player) : onViewPlayer(player));
+
   return (
     <ScrollView contentContainerStyle={LINES_CONTENT}>
       <SectionHeader title="Forwards" />
@@ -349,12 +372,15 @@ function LinesView({ players, editing, onPressSpot }: LinesViewProps) {
             key={l.line}
             title={`Line ${l.line}`}
             slots={slots.map(([s, p]) => slot(s, p))}
-            onPressSlot={editing ? (i) => slotSheet(`Line ${l.line}`, "F", l.line, slots[i][0], slots[i][1]) : undefined}
+            editing={editing}
+            onPressSlot={(i) =>
+              editing ? slotSheet(`Line ${l.line}`, "F", l.line, slots[i][0], slots[i][1]) : onViewPlayer(slots[i][1])
+            }
           />
         );
       })}
 
-      <ExtrasCard players={lineup.extraForwards} editing={editing} onPress={benchSheet} />
+      <ExtrasCard players={lineup.extraForwards} editing={editing} onPress={extrasPress} />
 
       <SectionHeader title="Defense" />
       {lineup.defensePairs.map((p) => {
@@ -364,33 +390,37 @@ function LinesView({ players, editing, onPressSpot }: LinesViewProps) {
             key={p.line}
             title={`Pair ${p.line}`}
             slots={slots.map(([s, pl]) => slot(s, pl))}
-            onPressSlot={editing ? (i) => slotSheet(`Pair ${p.line}`, "D", p.line, slots[i][0], slots[i][1]) : undefined}
+            editing={editing}
+            onPressSlot={(i) =>
+              editing ? slotSheet(`Pair ${p.line}`, "D", p.line, slots[i][0], slots[i][1]) : onViewPlayer(slots[i][1])
+            }
           />
         );
       })}
 
-      <ExtrasCard players={lineup.extraDefense} editing={editing} onPress={benchSheet} />
+      <ExtrasCard players={lineup.extraDefense} editing={editing} onPress={extrasPress} />
 
       <SectionHeader title="Goalies" />
       <LineCard
         title="Starter and backup"
         slots={goalieSpots.map(({ label, player }) => ({ label, player }))}
-        onPressSlot={
-          editing
-            ? (i) => {
-                const { label, player, target } = goalieSpots[i];
-                onPressSpot({
-                  kind: "lineup",
-                  title: `${label} · ${player?.name ?? "Empty"}`,
-                  group: "G",
-                  occupant: player,
-                  target,
-                });
-              }
-            : undefined
-        }
+        editing={editing}
+        onPressSlot={(i) => {
+          const { label, player, target } = goalieSpots[i];
+          if (!editing) {
+            onViewPlayer(player);
+            return;
+          }
+          onPressSpot({
+            kind: "lineup",
+            title: `${label} · ${player?.name ?? "Empty"}`,
+            group: "G",
+            occupant: player,
+            target,
+          });
+        }}
       />
-      <ExtrasCard players={lineup.extraGoalies} editing={editing} onPress={benchSheet} />
+      <ExtrasCard players={lineup.extraGoalies} editing={editing} onPress={extrasPress} />
     </ScrollView>
   );
 }
@@ -403,7 +433,8 @@ function ExtrasCard({ players, editing, onPress }: ExtrasCardProps) {
     <LineCard
       title="Extras"
       slots={players.map((p) => ({ label: p.position, player: p }))}
-      onPressSlot={editing ? (i) => onPress(players[i]) : undefined}
+      editing={editing}
+      onPressSlot={(i) => onPress(players[i])}
     />
   );
 }
@@ -412,14 +443,19 @@ type SpecialTeamsViewProps = {
   units: UnitWithPlayers[];
   editing: boolean;
   onPressSpot: (sheet: SheetState) => void;
+  onViewPlayer: (player: Player | null) => void;
 };
 
-function SpecialTeamsView({ units, editing, onPressSpot }: SpecialTeamsViewProps) {
+function SpecialTeamsView({ units, editing, onPressSpot, onViewPlayer }: SpecialTeamsViewProps) {
   const powerPlay = units.filter((u) => u.kind === "PP");
   const penaltyKill = units.filter((u) => u.kind === "PK");
 
   const spotSheet = (unit: UnitWithPlayers) => (spot: number) => {
     const occupant = unitSpots(unit)[spot];
+    if (!editing) {
+      onViewPlayer(occupant);
+      return;
+    }
     onPressSpot({
       kind: "unit",
       title: `${unit.name} · Spot ${spot + 1} · ${occupant?.name ?? "Empty"}`,
@@ -433,11 +469,11 @@ function SpecialTeamsView({ units, editing, onPressSpot }: SpecialTeamsViewProps
     <ScrollView contentContainerStyle={SPECIAL_TEAMS_CONTENT}>
       {powerPlay.length > 0 ? <SectionHeader title="Power Play" /> : null}
       {powerPlay.map((unit) => (
-        <UnitCard key={unit.id} unit={unit} onPressSpot={editing ? spotSheet(unit) : undefined} />
+        <UnitCard key={unit.id} unit={unit} editing={editing} onPressSpot={spotSheet(unit)} />
       ))}
       {penaltyKill.length > 0 ? <SectionHeader title="Penalty Kill" /> : null}
       {penaltyKill.map((unit) => (
-        <UnitCard key={unit.id} unit={unit} onPressSpot={editing ? spotSheet(unit) : undefined} />
+        <UnitCard key={unit.id} unit={unit} editing={editing} onPressSpot={spotSheet(unit)} />
       ))}
     </ScrollView>
   );

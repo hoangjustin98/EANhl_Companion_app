@@ -10,8 +10,13 @@ type ProspectRowProps = {
   prospect: Prospect;
   pick: DraftPick | null;
   leagueSize: LeagueSize;
+  /** Shown above the pick in the All prospects list. */
+  classLabel?: string;
   onPress: () => void;
 };
+
+// Plain styles: some Tailwind layout classes didn't apply on the phone.
+const PICK = { maxWidth: "40%", alignItems: "flex-end" } as const;
 
 function details(prospect: Prospect) {
   if (prospect.position === null || prospect.overall === null || prospect.potential === null) {
@@ -21,7 +26,7 @@ function details(prospect: Prospect) {
   return { position: prospect.position, overall: prospect.overall, potential };
 }
 
-export function ProspectRow({ prospect, pick, leagueSize, onPress }: ProspectRowProps) {
+export function ProspectRow({ prospect, pick, leagueSize, classLabel, onPress }: ProspectRowProps) {
   const summary = details(prospect);
   const roundPick = pick ? toRoundPick(pick.overallPick, leagueSize) : null;
   return (
@@ -39,9 +44,16 @@ export function ProspectRow({ prospect, pick, leagueSize, onPress }: ProspectRow
           <Text className="text-sm font-semibold text-warning">Details missing</Text>
         )}
       </View>
-      <Text className="text-sm font-semibold text-muted">
-        {pick && roundPick ? `#${pick.overallPick} · R${roundPick.round} P${roundPick.pick}` : "No pick"}
-      </Text>
+      <View style={PICK}>
+        {classLabel ? (
+          <Text className="text-sm font-semibold text-fg" numberOfLines={1}>
+            {classLabel}
+          </Text>
+        ) : null}
+        <Text className="text-sm font-semibold text-muted">
+          {pick && roundPick ? `#${pick.overallPick} · R${roundPick.round} P${roundPick.pick}` : "No pick"}
+        </Text>
+      </View>
     </DraftRow>
   );
 }
