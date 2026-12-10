@@ -17,6 +17,7 @@ export type PickInput = { overallPick: number; note: string | null };
 export type ProspectInput = {
   name: string;
   position: Position;
+  secondaryPosition: Position | null;
   overall: number;
   age: number | null;
   potential: string;
@@ -47,6 +48,7 @@ export async function getDraftClasses(db: SQLiteDatabase, franchiseId: number): 
        p.draft_pick_id AS draftPickId,
        p.name,
        p.position,
+       p.secondary_position AS secondaryPosition,
        p.overall,
        (SELECT h.overall FROM overall_history h WHERE h.prospect_id = p.id AND h.this_season = 1 ORDER BY h.id DESC LIMIT 1) AS previousOverall,
        p.age,
@@ -111,12 +113,14 @@ export async function deletePick(db: SQLiteDatabase, pickId: number): Promise<vo
 
 export async function addProspect(db: SQLiteDatabase, classId: number, input: ProspectInput): Promise<void> {
   await db.runAsync(
-    `INSERT INTO prospects (draft_class_id, draft_pick_id, name, position, overall, age, potential, confidence)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO prospects
+       (draft_class_id, draft_pick_id, name, position, secondary_position, overall, age, potential, confidence)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     classId,
     input.draftPickId,
     input.name,
     input.position,
+    input.secondaryPosition,
     input.overall,
     input.age,
     input.potential,
@@ -135,11 +139,13 @@ export async function updateProspect(db: SQLiteDatabase, prospectId: number, inp
     }
     await db.runAsync(
       `UPDATE prospects
-       SET draft_pick_id = ?, name = ?, position = ?, overall = ?, age = ?, potential = ?, confidence = ?
+       SET draft_pick_id = ?, name = ?, position = ?, secondary_position = ?, overall = ?, age = ?, potential = ?,
+           confidence = ?
        WHERE id = ?`,
       input.draftPickId,
       input.name,
       input.position,
+      input.secondaryPosition,
       input.overall,
       input.age,
       input.potential,

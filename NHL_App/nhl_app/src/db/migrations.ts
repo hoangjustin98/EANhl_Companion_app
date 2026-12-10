@@ -365,6 +365,68 @@ export const MIGRATIONS: string[] = [
   `
   ALTER TABLE overall_history ADD COLUMN this_season INTEGER NOT NULL DEFAULT 1 CHECK (this_season IN (0, 1));
   `,
+  // Replaces L/RD and R/LD with a main position plus an optional secondary one: L/RD becomes LD with
+  // secondary RD, and R/LD becomes RD with secondary LD. Players and prospects are rebuilt to change the CHECKs.
+  `
+  CREATE TABLE players_new (
+    id INTEGER PRIMARY KEY,
+    franchise_id INTEGER NOT NULL REFERENCES franchises(id) ON DELETE CASCADE,
+    roster TEXT NOT NULL CHECK (roster IN ('NHL', 'AHL')),
+    name TEXT NOT NULL,
+    position TEXT NOT NULL CHECK (position IN ('LW', 'C', 'RW', 'LD', 'RD', 'G')),
+    secondary_position TEXT CHECK (secondary_position IN ('LW', 'C', 'RW', 'LD', 'RD') AND secondary_position <> position),
+    overall INTEGER NOT NULL CHECK (overall BETWEEN 0 AND 99),
+    role TEXT NOT NULL CHECK (role IN ('forward', 'extra_forward', 'defense', 'extra_defense', 'starter', 'backup', 'extra_goalie')),
+    line INTEGER CHECK (line >= 1),
+    slot TEXT,
+    age INTEGER CHECK (age BETWEEN 15 AND 99),
+    potential TEXT,
+    confidence TEXT CHECK (confidence IN ('Low', 'Med', 'High', 'Exact')),
+    CHECK ((role IN ('forward', 'defense')) = (line IS NOT NULL)),
+    CHECK ((line IS NULL) = (slot IS NULL)),
+    CHECK (
+      slot IS NULL
+      OR (role = 'forward' AND slot IN ('LW', 'C', 'RW'))
+      OR (role = 'defense' AND slot IN ('LD', 'RD'))
+    )
+  );
+  INSERT INTO players_new (id, franchise_id, roster, name, position, secondary_position, overall, role, line, slot, age, potential, confidence)
+  SELECT
+    id, franchise_id, roster, name,
+    CASE position WHEN 'L/RD' THEN 'LD' WHEN 'R/LD' THEN 'RD' ELSE position END,
+    CASE position WHEN 'L/RD' THEN 'RD' WHEN 'R/LD' THEN 'LD' END,
+    overall, role, line, slot, age, potential, confidence
+  FROM players;
+  DROP TABLE players;
+  ALTER TABLE players_new RENAME TO players;
+  CREATE INDEX players_franchise_roster ON players(franchise_id, roster);
+  CREATE UNIQUE INDEX players_lineup_slot ON players(franchise_id, roster, line, slot) WHERE line IS NOT NULL;
+  CREATE UNIQUE INDEX players_one_starter ON players(franchise_id, roster) WHERE role = 'starter';
+  CREATE UNIQUE INDEX players_one_backup ON players(franchise_id, roster) WHERE role = 'backup';
+
+  CREATE TABLE prospects_new (
+    id INTEGER PRIMARY KEY,
+    draft_class_id INTEGER NOT NULL REFERENCES draft_classes(id) ON DELETE CASCADE,
+    draft_pick_id INTEGER UNIQUE REFERENCES draft_picks(id) ON DELETE SET NULL,
+    name TEXT NOT NULL,
+    position TEXT CHECK (position IN ('LW', 'C', 'RW', 'LD', 'RD', 'G')),
+    secondary_position TEXT CHECK (secondary_position IN ('LW', 'C', 'RW', 'LD', 'RD') AND secondary_position <> position),
+    overall INTEGER CHECK (overall BETWEEN 0 AND 99),
+    potential TEXT,
+    confidence TEXT CHECK (confidence IN ('Low', 'Med', 'High', 'Exact')),
+    age INTEGER CHECK (age BETWEEN 15 AND 99)
+  );
+  INSERT INTO prospects_new (id, draft_class_id, draft_pick_id, name, position, secondary_position, overall, potential, confidence, age)
+  SELECT
+    id, draft_class_id, draft_pick_id, name,
+    CASE position WHEN 'L/RD' THEN 'LD' WHEN 'R/LD' THEN 'RD' ELSE position END,
+    CASE position WHEN 'L/RD' THEN 'RD' WHEN 'R/LD' THEN 'LD' END,
+    overall, potential, confidence, age
+  FROM prospects;
+  DROP TABLE prospects;
+  ALTER TABLE prospects_new RENAME TO prospects;
+  CREATE INDEX prospects_class ON prospects(draft_class_id);
+  `,
 ];
 
 export async function migrateDb(db: SQLiteDatabase): Promise<void> {

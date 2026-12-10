@@ -28,7 +28,7 @@ import {
 import { useRoster } from "@/hooks/useRoster";
 import { useSpecialTeams } from "@/hooks/useSpecialTeams";
 import { useClearUnitSpot, useSetUnitSpot } from "@/hooks/useSpecialTeamsMutations";
-import { buildLineup, comparePositions, fitsSlot } from "@/lib/lineup";
+import { buildLineup, comparePositions, fitsSlot, formatPosition } from "@/lib/lineup";
 import { isDressed, roleGroup, targetOf, type MoveTarget, type PositionGroup } from "@/lib/lineupMoves";
 import { unitSpots } from "@/lib/specialTeams";
 
@@ -52,7 +52,15 @@ const SPECIAL_TEAMS_CONTENT = { gap: 12, padding: 16, paddingTop: 8 } as const;
 // Wraps so Done, + Add player and Start new season still fit on a narrow phone.
 const EDIT_CONTROLS = { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 12 } as const;
 
-const NEW_PLAYER: PlayerInput = { name: "", position: "C", overall: 0, age: null, potential: null, confidence: null };
+const NEW_PLAYER: PlayerInput = {
+  name: "",
+  position: "C",
+  secondaryPosition: null,
+  overall: 0,
+  age: null,
+  potential: null,
+  confidence: null,
+};
 
 /**
  * What was tapped. In the lineup: a slot, starter or backup (`target`), or a player on the
@@ -274,6 +282,7 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
             ? {
                 name: form.player.name,
                 position: form.player.position,
+                secondaryPosition: form.player.secondaryPosition,
                 overall: form.player.overall,
                 age: form.player.age,
                 potential: form.player.potential,
@@ -432,7 +441,7 @@ function ExtrasCard({ players, editing, onPress }: ExtrasCardProps) {
   return (
     <LineCard
       title="Extras"
-      slots={players.map((p) => ({ label: p.position, player: p }))}
+      slots={players.map((p) => ({ label: formatPosition(p), player: p }))}
       editing={editing}
       onPressSlot={(i) => onPress(players[i])}
     />

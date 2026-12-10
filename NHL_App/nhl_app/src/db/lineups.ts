@@ -8,6 +8,7 @@ const PLAYER_COLUMNS = `
   p.roster,
   p.name,
   p.position,
+  p.secondary_position AS secondaryPosition,
   p.overall,
   (SELECT h.overall FROM overall_history h WHERE h.player_id = p.id AND h.this_season = 1 ORDER BY h.id DESC LIMIT 1) AS previousOverall,
   p.age,

@@ -1,5 +1,7 @@
 import type { Player, Position } from "@/db/types";
 
+import { positionGroup } from "./lineupMoves";
+
 export type ForwardLine = { line: number; LW: Player | null; C: Player | null; RW: Player | null };
 export type DefensePair = { line: number; LD: Player | null; RD: Player | null };
 
@@ -48,10 +50,25 @@ export function buildLineup(players: Player[]): Lineup {
 }
 
 /** Every position, in the order forms show them. */
-export const POSITIONS: readonly Position[] = ["LW", "C", "RW", "LD", "RD", "L/RD", "R/LD", "G"];
+export const POSITIONS: readonly Position[] = ["LW", "C", "RW", "LD", "RD", "G"];
 
 /** Every position, in the order lists sort them. */
-export const POSITION_ORDER: readonly Position[] = ["C", "LW", "RW", "LD", "RD", "L/RD", "R/LD", "G"];
+export const POSITION_ORDER: readonly Position[] = ["C", "LW", "RW", "LD", "RD", "G"];
+
+/** The secondary positions someone at this position can have: the others in their group, none for goalies. */
+export function secondaryOptions(position: Position): Position[] {
+  return POSITIONS.filter((p) => p !== position && p !== "G" && positionGroup(p) === positionGroup(position));
+}
+
+/** The secondary position if it still suits the new main position, otherwise null. */
+export function keepSecondary(secondary: Position | null, position: Position | null): Position | null {
+  return secondary !== null && position !== null && secondaryOptions(position).includes(secondary) ? secondary : null;
+}
+
+/** "LD/RD" with a secondary position, otherwise just the position. */
+export function formatPosition({ position, secondaryPosition }: { position: Position; secondaryPosition: Position | null }) {
+  return secondaryPosition ? `${position}/${secondaryPosition}` : position;
+}
 
 type Sortable = { name: string; position: Position | null; overall: number | null };
 
@@ -61,12 +78,9 @@ export function comparePositions(a: Sortable, b: Sortable): number {
   return rank(a) - rank(b) || (b.overall ?? -1) - (a.overall ?? -1) || a.name.localeCompare(b.name);
 }
 
-/** Whether a player's own position fits the slot they're in. L/RD and R/LD fit either D slot. */
+/** Whether the slot a player is in is their main or secondary position. */
 export function fitsSlot(player: Player, slot: string): boolean {
-  if (player.position === "L/RD" || player.position === "R/LD") {
-    return slot === "LD" || slot === "RD";
-  }
-  return player.position === slot;
+  return player.position === slot || player.secondaryPosition === slot;
 }
 
 function range(count: number): number[] {

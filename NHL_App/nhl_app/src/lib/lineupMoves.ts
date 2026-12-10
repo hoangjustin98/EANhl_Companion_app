@@ -13,7 +13,7 @@ export type Placement = Spot & { playerId: number };
 
 export function positionGroup(position: Position): PositionGroup {
   if (position === "G") return "G";
-  if (position === "LD" || position === "RD" || position === "L/RD" || position === "R/LD") return "D";
+  if (position === "LD" || position === "RD") return "D";
   return "F";
 }
 

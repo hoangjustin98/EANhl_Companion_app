@@ -1,6 +1,6 @@
 export type Roster = "NHL" | "AHL";
 export type LeagueSize = 32 | 33;
-export type Position = "LW" | "C" | "RW" | "LD" | "RD" | "L/RD" | "R/LD" | "G";
+export type Position = "LW" | "C" | "RW" | "LD" | "RD" | "G";
 export type PlayerRole =
   | "forward"
   | "extra_forward"
@@ -30,6 +30,8 @@ export type Player = {
   roster: Roster;
   name: string;
   position: Position;
+  /** Another position in the same group they can play, e.g. RD for an LD. */
+  secondaryPosition: Position | null;
   overall: number;
   /** The most recent past overall, or null when it has never changed. */
   previousOverall: number | null;
@@ -78,6 +80,7 @@ export type Prospect = {
   draftPickId: number | null;
   name: string;
   position: Position | null;
+  secondaryPosition: Position | null;
   overall: number | null;
   previousOverall: number | null;
   age: number | null;

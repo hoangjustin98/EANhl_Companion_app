@@ -8,11 +8,12 @@ import { FormInput } from "@/components/FormInput";
 import { FormModal, FormScreen } from "@/components/FormModal";
 import { CHIPS, FIELD_HALF, FIELD_ROW } from "@/components/formStyles";
 import { OverallHistory } from "@/components/OverallHistory";
+import { SecondaryPositionField } from "@/components/SecondaryPositionField";
 import type { ProspectInput } from "@/db/drafts";
 import type { OverallEntry, Position, PotentialConfidence, Prospect } from "@/db/types";
 import { MAX_AGE, MIN_AGE, validateAge } from "@/lib/age";
 import { CONFIDENCES, keepPotential, potentialsFor } from "@/lib/draft";
-import { POSITIONS } from "@/lib/lineup";
+import { keepSecondary, POSITIONS } from "@/lib/lineup";
 import { validateOverall } from "@/lib/overall";
 
 const MAX_NAME_LENGTH = 30;
@@ -57,6 +58,7 @@ function ProspectFields({
 }: Omit<ProspectFormProps, "visible">) {
   const [name, setName] = useState(prospect?.name ?? "");
   const [position, setPosition] = useState<Position | null>(prospect?.position ?? null);
+  const [secondary, setSecondary] = useState<Position | null>(prospect?.secondaryPosition ?? null);
   const [overallText, setOverallText] = useState(prospect?.overall != null ? String(prospect.overall) : "");
   const [ageText, setAgeText] = useState(prospect?.age != null ? String(prospect.age) : "");
   const [potential, setPotential] = useState<string | null>(prospect?.potential ?? null);
@@ -78,6 +80,7 @@ function ProspectFields({
 
   const choosePosition = (next: Position) => {
     setPosition(next);
+    setSecondary(keepSecondary(secondary, next));
     // Potential labels differ between forwards, defense and goalies.
     setPotential(keepPotential(potential, next));
   };
@@ -97,7 +100,16 @@ function ProspectFields({
       return;
     }
     const age = ageText.trim() === "" ? null : Number(ageText);
-    onSubmit({ name: trimmedName, position, overall, age, potential, confidence, draftPickId: pickId });
+    onSubmit({
+      name: trimmedName,
+      position,
+      secondaryPosition: secondary,
+      overall,
+      age,
+      potential,
+      confidence,
+      draftPickId: pickId,
+    });
   };
 
   return (
@@ -117,6 +129,8 @@ function ProspectFields({
       <FormField label="Position" error={showErrors ? positionError : null}>
         <ChipGroup options={POSITIONS} value={position} onChange={choosePosition} />
       </FormField>
+
+      <SecondaryPositionField position={position} value={secondary} onChange={setSecondary} />
 
       <View style={FIELD_ROW}>
         <View style={FIELD_HALF}>

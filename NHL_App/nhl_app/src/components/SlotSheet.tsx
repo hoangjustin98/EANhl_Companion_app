@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 
 import { useTheme } from "@/components/ThemeProvider";
 import type { Player } from "@/db/types";
+import { formatPosition } from "@/lib/lineup";
 
 // Plain styles: some Tailwind layout classes didn't apply on the phone.
 const SHEET_CONTENT = { gap: 10, padding: 16 } as const;
@@ -107,7 +108,7 @@ export function SlotSheet({
                 <View style={ROW_MAIN}>
                   <Text className="text-lg font-bold text-fg">{player.name}</Text>
                   <Text className="text-base font-semibold text-muted">{player.overall}</Text>
-                  <Text className="text-sm text-faint">{player.position}</Text>
+                  <Text className="text-sm text-faint">{formatPosition(player)}</Text>
                 </View>
                 <Text className="text-sm text-muted"> --- {where}</Text>
               </Pressable>
