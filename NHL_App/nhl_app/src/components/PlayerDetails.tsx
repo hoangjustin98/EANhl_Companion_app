@@ -2,6 +2,7 @@ import { Text, View } from "react-native";
 
 import { OverallChange } from "@/components/OverallChange";
 import type { Prospect } from "@/db/types";
+import { formatPosition } from "@/lib/lineup";
 
 // Plain styles: some Tailwind layout classes didn't apply on the phone.
 const ROW = { flexDirection: "row", gap: 16 } as const;
@@ -10,7 +11,10 @@ const VALUE = { flexDirection: "row", alignItems: "baseline", gap: 4 } as const;
 const NOT_SET = "Not set";
 
 /** A player's or prospect's details; prospects may have any of them missing. */
-type Details = Pick<Prospect, "position" | "overall" | "previousOverall" | "age" | "potential" | "confidence">;
+type Details = Pick<
+  Prospect,
+  "position" | "secondaryPosition" | "overall" | "previousOverall" | "age" | "potential" | "confidence"
+>;
 
 /** Details at a glance, shown in a sheet when tapping a player or prospect. */
 export function PlayerDetails({ player }: { player: Details }) {
@@ -21,7 +25,10 @@ export function PlayerDetails({ player }: { player: Details }) {
     : NOT_SET;
   return (
     <View style={{ gap: 16, paddingVertical: 8 }}>
-      <Detail label="Position" value={player.position ?? NOT_SET} />
+      <Detail
+        label="Position"
+        value={player.position ? formatPosition({ position: player.position, secondaryPosition: player.secondaryPosition }) : NOT_SET}
+      />
       <View style={ROW}>
         <View style={HALF}>
           <Text className="text-sm font-semibold text-muted">Overall</Text>

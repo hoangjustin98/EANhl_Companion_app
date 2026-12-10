@@ -15,6 +15,7 @@ type SampleFranchiseFile = {
       id: string;
       name: string;
       position: Position;
+      secondaryPosition?: Position;
       overall: number;
       role: PlayerRole;
       line: number | null;
@@ -52,12 +53,13 @@ export async function seedSampleFranchise(db: SQLiteDatabase): Promise<void> {
           hasBackup = true;
         }
         const result = await db.runAsync(
-          `INSERT INTO players (franchise_id, roster, name, position, overall, role, line, slot)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO players (franchise_id, roster, name, position, secondary_position, overall, role, line, slot)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           franchiseId,
           roster.league,
           p.name,
           p.position,
+          p.secondaryPosition ?? null,
           p.overall,
           role,
           p.line,

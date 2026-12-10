@@ -2,6 +2,7 @@ import { View } from "react-native";
 
 import { Card } from "@/components/Card";
 import type { UnitWithPlayers } from "@/db/types";
+import { formatPosition } from "@/lib/lineup";
 import { unitSpots } from "@/lib/specialTeams";
 
 import { CardTitle } from "./CardTitle";
@@ -39,7 +40,7 @@ export function UnitCard({ unit, onPressSpot, editing = false }: UnitCardProps) 
                 return (
                   <PlayerSlot
                     key={spot}
-                    label={player?.position ?? ""}
+                    label={player ? formatPosition(player) : ""}
                     player={player}
                     editing={editing}
                     onPress={onPressSpot ? () => onPressSpot(spot) : undefined}

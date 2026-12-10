@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { OverallChange } from "@/components/OverallChange";
 import type { DraftPick, LeagueSize, Prospect } from "@/db/types";
 import { toRoundPick } from "@/lib/draft";
+import { formatPosition } from "@/lib/lineup";
 
 import { DraftRow } from "./DraftRow";
 
@@ -23,7 +24,11 @@ function details(prospect: Prospect) {
     return null;
   }
   const potential = prospect.confidence ? `${prospect.potential} (${prospect.confidence})` : prospect.potential;
-  return { position: prospect.position, overall: prospect.overall, potential };
+  return {
+    position: formatPosition({ position: prospect.position, secondaryPosition: prospect.secondaryPosition }),
+    overall: prospect.overall,
+    potential,
+  };
 }
 
 export function ProspectRow({ prospect, pick, leagueSize, classLabel, onPress }: ProspectRowProps) {

@@ -15,6 +15,7 @@ import type { Player, Position, PotentialConfidence, Roster } from "./types";
 export type PlayerInput = {
   name: string;
   position: Position;
+  secondaryPosition: Position | null;
   overall: number;
   age: number | null;
   potential: string | null;
@@ -31,12 +32,14 @@ export async function addPlayer(
   const players = await getRoster(db, franchiseId, roster);
   const spot = placementForNewPlayer(players, input.position);
   const result = await db.runAsync(
-    `INSERT INTO players (franchise_id, roster, name, position, overall, age, potential, confidence, role, line, slot)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO players
+       (franchise_id, roster, name, position, secondary_position, overall, age, potential, confidence, role, line, slot)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     franchiseId,
     roster,
     input.name,
     input.position,
+    input.secondaryPosition,
     input.overall,
     input.age,
     input.potential,
@@ -61,10 +64,12 @@ export async function updatePlayer(
     }
     await db.runAsync(
       `UPDATE players
-       SET name = ?, position = ?, overall = ?, age = ?, potential = ?, confidence = ?, role = ?, line = ?, slot = ?
+       SET name = ?, position = ?, secondary_position = ?, overall = ?, age = ?, potential = ?, confidence = ?,
+           role = ?, line = ?, slot = ?
        WHERE id = ?`,
       input.name,
       input.position,
+      input.secondaryPosition,
       input.overall,
       input.age,
       input.potential,

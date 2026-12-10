@@ -183,7 +183,8 @@
         {
           "id": "nhl-mastro",
           "name": "Mastro",
-          "position": "L/RD",
+          "position": "LD",
+          "secondaryPosition": "RD",
           "overall": 78,
           "role": "extra_defense",
           "line": null,
@@ -396,7 +397,8 @@
         {
           "id": "ahl-sebrango",
           "name": "Sebrango",
-          "position": "L/RD",
+          "position": "LD",
+          "secondaryPosition": "RD",
           "overall": 78,
           "role": "extra_defense",
           "line": null,
@@ -405,7 +407,8 @@
         {
           "id": "ahl-seeley",
           "name": "Seeley",
-          "position": "L/RD",
+          "position": "LD",
+          "secondaryPosition": "RD",
           "overall": 77,
           "role": "extra_defense",
           "line": null,

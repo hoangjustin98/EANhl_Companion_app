@@ -7,11 +7,12 @@ import { FormInput } from "@/components/FormInput";
 import { FormModal, FormScreen } from "@/components/FormModal";
 import { FIELD_HALF, FIELD_ROW } from "@/components/formStyles";
 import { OverallHistory } from "@/components/OverallHistory";
+import { SecondaryPositionField } from "@/components/SecondaryPositionField";
 import type { PlayerInput } from "@/db/players";
 import type { OverallEntry, Position, PotentialConfidence } from "@/db/types";
 import { MAX_AGE, MIN_AGE, validateAge } from "@/lib/age";
 import { CONFIDENCES, keepPotential, potentialsFor } from "@/lib/draft";
-import { POSITIONS } from "@/lib/lineup";
+import { keepSecondary, POSITIONS } from "@/lib/lineup";
 import { validateOverall } from "@/lib/overall";
 
 const MAX_NAME_LENGTH = 30;
@@ -47,6 +48,7 @@ function PlayerFields({
 }: Omit<PlayerFormProps, "visible">) {
   const [name, setName] = useState(initial.name);
   const [position, setPosition] = useState<Position>(initial.position);
+  const [secondary, setSecondary] = useState<Position | null>(initial.secondaryPosition);
   const [potential, setPotential] = useState<string | null>(initial.potential);
   const [confidence, setConfidence] = useState<PotentialConfidence | null>(initial.confidence);
   // A new player starts with a blank overall rather than 0.
@@ -69,6 +71,7 @@ function PlayerFields({
 
   const choosePosition = (next: Position) => {
     setPosition(next);
+    setSecondary(keepSecondary(secondary, next));
     // Potential labels differ between forwards, defense and goalies.
     setPotential(keepPotential(potential, next));
   };
@@ -81,6 +84,7 @@ function PlayerFields({
     onSubmit({
       name: trimmedName,
       position,
+      secondaryPosition: secondary,
       overall,
       age: ageText.trim() === "" ? null : Number(ageText),
       potential,
@@ -105,6 +109,8 @@ function PlayerFields({
       <FormField label="Position">
         <ChipGroup options={POSITIONS} value={position} onChange={choosePosition} />
       </FormField>
+
+      <SecondaryPositionField position={position} value={secondary} onChange={setSecondary} />
 
       <View style={FIELD_ROW}>
         <View style={FIELD_HALF}>
