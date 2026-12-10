@@ -4,6 +4,9 @@ import { COLORS } from "@/lib/theme";
 export const HEADER = { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8, paddingVertical: 8 } as const;
 export const BODY = { alignItems: "center", gap: 28, paddingHorizontal: 20, paddingVertical: 24 } as const;
 export const FIELD = { width: "100%", maxWidth: 360, alignItems: "center", gap: 8 } as const;
+/** Two fields side by side; wrap each in a FIELD_HALF. */
+export const FIELD_ROW = { width: "100%", maxWidth: 360, flexDirection: "row", gap: 16 } as const;
+export const FIELD_HALF = { flex: 1 } as const;
 export const CHIPS = { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 10 } as const;
 export const INPUT = {
   minHeight: 52,

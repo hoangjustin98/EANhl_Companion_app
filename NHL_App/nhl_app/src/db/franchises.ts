@@ -87,7 +87,3 @@ export async function startNewSeason(db: SQLiteDatabase, franchiseId: number): P
     await db.runAsync("UPDATE scouting_reminders SET done = 0 WHERE franchise_id = ?", franchiseId);
   });
 }
-
-export async function setLeagueSize(db: SQLiteDatabase, id: number, leagueSize: LeagueSize): Promise<void> {
-  await db.runAsync("UPDATE franchises SET league_size = ? WHERE id = ?", leagueSize, id);
-}

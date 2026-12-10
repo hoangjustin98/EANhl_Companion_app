@@ -6,7 +6,7 @@ import { ChipGroup } from "@/components/ChipGroup";
 import { FormField } from "@/components/FormField";
 import { FormInput } from "@/components/FormInput";
 import { FormModal, FormScreen } from "@/components/FormModal";
-import { CHIPS } from "@/components/formStyles";
+import { CHIPS, FIELD_HALF, FIELD_ROW } from "@/components/formStyles";
 import { OverallHistory } from "@/components/OverallHistory";
 import type { ProspectInput } from "@/db/drafts";
 import type { OverallEntry, Position, PotentialConfidence, Prospect } from "@/db/types";
@@ -118,31 +118,33 @@ function ProspectFields({
         <ChipGroup options={POSITIONS} value={position} onChange={choosePosition} />
       </FormField>
 
-      <FormField label="Age" error={showErrors ? ageError : null}>
-        <FormInput
-          value={ageText}
-          onChangeText={setAgeText}
-          keyboardType="number-pad"
-          maxLength={2}
-          placeholder={`${MIN_AGE}–${MAX_AGE}`}
-          width={120}
-        />
-      </FormField>
-
-      <FormField
-        label="Overall"
-        error={showErrors ? overallError : null}
-        footer={<OverallHistory entries={history} onRemove={onRemoveHistoryEntry} />}
-      >
-        <FormInput
-          value={overallText}
-          onChangeText={setOverallText}
-          keyboardType="number-pad"
-          maxLength={2}
-          placeholder="0–99"
-          width={120}
-        />
-      </FormField>
+      <View style={FIELD_ROW}>
+        <View style={FIELD_HALF}>
+          <FormField label="Overall" error={showErrors ? overallError : null}>
+            <FormInput
+              value={overallText}
+              onChangeText={setOverallText}
+              keyboardType="number-pad"
+              maxLength={2}
+              placeholder="0–99"
+              width={120}
+            />
+          </FormField>
+        </View>
+        <View style={FIELD_HALF}>
+          <FormField label="Age" error={showErrors ? ageError : null}>
+            <FormInput
+              value={ageText}
+              onChangeText={setAgeText}
+              keyboardType="number-pad"
+              maxLength={2}
+              placeholder={`${MIN_AGE}–${MAX_AGE}`}
+              width={120}
+            />
+          </FormField>
+        </View>
+      </View>
+      <OverallHistory entries={history} onRemove={onRemoveHistoryEntry} />
 
       <FormField label="Potential" error={showErrors && position !== null ? potentialError : null}>
         {position === null ? (

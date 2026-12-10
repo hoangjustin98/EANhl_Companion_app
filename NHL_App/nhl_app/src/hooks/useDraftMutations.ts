@@ -12,14 +12,9 @@ import {
   type PickInput,
   type ProspectInput,
 } from "@/db/drafts";
-import { setLeagueSize } from "@/db/franchises";
-import type { LeagueSize, Prospect, Roster } from "@/db/types";
+import type { Prospect, Roster } from "@/db/types";
 
 import { useFranchiseMutation } from "./useFranchiseMutation";
-
-export function useSetLeagueSize(franchiseId: number) {
-  return useFranchiseMutation(franchiseId, (db, leagueSize: LeagueSize) => setLeagueSize(db, franchiseId, leagueSize));
-}
 
 export function useAddDraftClass(franchiseId: number) {
   return useFranchiseMutation(franchiseId, (db, label: string) => addDraftClass(db, franchiseId, label));
