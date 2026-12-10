@@ -15,9 +15,10 @@ const ROW = { flexDirection: "row", gap: 10 } as const;
 type UnitCardProps = {
   unit: UnitWithPlayers;
   onPressSpot?: (spot: number) => void;
+  editing?: boolean;
 };
 
-export function UnitCard({ unit, onPressSpot }: UnitCardProps) {
+export function UnitCard({ unit, onPressSpot, editing = false }: UnitCardProps) {
   const spots = unitSpots(unit);
   // 5 spots → 3 + 2, 4 → 2 + 2, 3 → one row.
   const perRow = spots.length === 4 ? 2 : 3;
@@ -40,6 +41,7 @@ export function UnitCard({ unit, onPressSpot }: UnitCardProps) {
                     key={spot}
                     label={player?.position ?? ""}
                     player={player}
+                    editing={editing}
                     onPress={onPressSpot ? () => onPressSpot(spot) : undefined}
                   />
                 );

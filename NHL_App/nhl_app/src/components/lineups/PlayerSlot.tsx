@@ -9,6 +9,8 @@ type PlayerSlotProps = {
   player: Player | null;
   showPosition?: boolean;
   onPress?: () => void;
+  /** Edit mode: every slot, empty ones too, is tappable and outlined. Otherwise only filled slots respond. */
+  editing?: boolean;
 };
 
 // Slots share the row's width, but each starts from its content's width, so a long name gets a
@@ -26,7 +28,7 @@ const EDIT_SLOT = {
 } as const;
 const NAME_ROW = { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "center", columnGap: 4 } as const;
 
-export function PlayerSlot({ label, player, showPosition = false, onPress }: PlayerSlotProps) {
+export function PlayerSlot({ label, player, showPosition = false, onPress, editing = false }: PlayerSlotProps) {
   const { colors } = useTheme();
   const content = (
     <>
@@ -44,8 +46,15 @@ export function PlayerSlot({ label, player, showPosition = false, onPress }: Pla
     </>
   );
 
-  if (!onPress) {
+  if (!onPress || (!editing && !player)) {
     return <View style={SLOT_SIZING}>{content}</View>;
+  }
+  if (!editing) {
+    return (
+      <Pressable onPress={onPress} accessibilityRole="button" style={SLOT_SIZING} className="active:opacity-60">
+        {content}
+      </Pressable>
+    );
   }
   return (
     <Pressable

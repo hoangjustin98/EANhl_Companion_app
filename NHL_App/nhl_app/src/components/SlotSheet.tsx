@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 
 import { useTheme } from "@/components/ThemeProvider";
@@ -52,6 +53,8 @@ type SlotSheetProps = {
   candidates?: SheetCandidate[];
   emptyCandidatesMessage?: string;
   onPick?: (player: Player) => void;
+  /** Shown above the actions. */
+  children?: ReactNode;
 };
 
 export function SlotSheet({
@@ -63,6 +66,7 @@ export function SlotSheet({
   emptyCandidatesMessage,
   onPick,
   onClose,
+  children,
 }: SlotSheetProps) {
   const { colors } = useTheme();
   return (
@@ -79,6 +83,7 @@ export function SlotSheet({
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={SHEET_CONTENT}>
+          {children}
           {actions.map((action) => (
             <SheetAction key={action.label} {...action} />
           ))}
