@@ -1,8 +1,10 @@
-# Creating a mobile app for the game EA NHL
+# Creating a mobile app for the game EA NHL 27
 
 ---
 
-## What I'm aiming to create
+## The original idea
+
+These are the notes the app started from. Some details changed while building it; [What the app does](#what-the-app-does) describes the app as it is now.
 
 In the EA NHL game franchise mode: - You play as the GM of your team. - During the offseason you don't have access to the lines you've created and can only look at contracts - For me this is particularly frustrating as sometimes I'm unsure of what players I need to sign again to ensure my lines are about the same or who can be replaced - As well during the draft you'll have a certain amount of picks. It will tell you what pick number you have (eg. #87 3rd round) But then when you go to the 3rd round you don't know which number that is because in the round screen it relists the picks as 1 - 32/33. Which is simple enough math but just a little annoying.
 
@@ -40,23 +42,28 @@ Or Players can be grouped by their role.
 - Keep as many franchises (saves) as you like, each with a team name, optional city and league size (32 teams, or 33 if you created a custom team).
 - Give each franchise team colours: pick from preset colour pairs or choose your own. The franchise's header, buttons and highlights use them.
 - A notes panel in each franchise's header holds anything else you want to remember, like re-signings or trade ideas.
+- **Start new season** (on Lineups or Scouting) makes every player and prospect a year older, starts overall changes over, and unchecks the scouting reminders.
 
 ### Lineups
 
 - Separate NHL and AHL teams, each viewed by **Lines** or by **Special teams**.
 - Lines: 4 forward lines (LW–C–RW), 3 defense pairs (LD–RD), a starter and backup goalie, and extras under each group. New franchises start with empty slots ready to fill.
 - Special teams: 2 power play units of 5 and 2 four-man power play units, plus 3 penalty kill units of 4 and 3 three-man penalty kill units, each with set spots.
+- Players have a position with an optional secondary one (shown as e.g. LD/RD), an overall, an age, and a potential with how sure you are of it (Low, Med, High or Exact).
+- When a player's overall changes, a ▲ or ▼ shows how much it moved this season, and their edit form lists their previous overalls.
+- Tap a player for their details at a glance.
 - Edit mode: tap a slot to fill it or swap players, add, edit or release players, and send players down to the AHL or call them up.
 
 ### Drafts
 
 - A pick calculator that turns an overall pick (e.g. #87) into its round and pick in that round, and back, for 32- or 33-team leagues.
 - Draft classes with your picks and the prospects you're watching. Prospects can be linked to a pick, and signing a prospect adds them to your team.
+- Prospects have the same details as players, and an **All prospects** list shows every class's prospects together.
 
 ### Scouting
 
-- Up to 20 scouts, each assigned to a scouting region with an A+ to D- grade for every region.
-- A checklist of scouting reminders by in-game date, with the next unchecked one highlighted and a final deadline marked. Starting a new season clears the checks.
+- Up to 20 scouts, each assigned to an area within a scouting region (for example the OHL in the CHL), with an overall grade and an A+ to D- grade for each area.
+- A checklist of scouting reminders by in-game date, with the next unchecked one highlighted and a final deadline marked.
 
 ### Built with
 
@@ -89,5 +96,13 @@ The build runs in Expo's cloud. When it finishes, it prints a link and QR code f
 ### Updating
 
 Install the new APK over the existing app. **Don't uninstall first**: uninstalling deletes your saved franchises. Your data is kept as long as the package ID (`com.hoangjustin98.hockeycompanion`) and the Expo signing key stay the same.
+
+---
+
+## License and disclaimer
+
+Hockey Companion, including its icon, is released under the [MIT License](LICENSE): you're free to use, change and share it as long as you keep the copyright notice.
+
+Hockey Companion is a fan-made tool. It is not affiliated with or endorsed by Electronic Arts, the NHL or the AHL. EA, NHL and the other league names are trademarks of their owners and are used only to say what the app works with.
 
 ---
