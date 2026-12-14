@@ -2,6 +2,7 @@ import type { SQLiteDatabase } from "expo-sqlite";
 
 import { canJoinTeam } from "@/lib/draft";
 
+import { previousOverallColumn } from "./overallHistory";
 import { addPlayer } from "./players";
 import type {
   DraftClass,
@@ -50,7 +51,7 @@ export async function getDraftClasses(db: SQLiteDatabase, franchiseId: number): 
        p.position,
        p.secondary_position AS secondaryPosition,
        p.overall,
-       (SELECT h.overall FROM overall_history h WHERE h.prospect_id = p.id AND h.this_season = 1 ORDER BY h.id DESC LIMIT 1) AS previousOverall,
+       ${previousOverallColumn("prospect_id")},
        p.age,
        p.potential,
        p.confidence
