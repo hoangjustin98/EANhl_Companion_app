@@ -58,6 +58,7 @@ type SlotSheetProps = {
   children?: ReactNode;
 };
 
+/** Tapping an action or a player closes the sheet first, so an action can still open another sheet. */
 export function SlotSheet({
   visible,
   title,
@@ -86,7 +87,14 @@ export function SlotSheet({
         <ScrollView contentContainerStyle={SHEET_CONTENT}>
           {children}
           {actions.map((action) => (
-            <SheetAction key={action.label} {...action} />
+            <SheetAction
+              key={action.label}
+              {...action}
+              onPress={() => {
+                onClose();
+                action.onPress();
+              }}
+            />
           ))}
 
           {candidates && onPick ? (
@@ -100,7 +108,10 @@ export function SlotSheet({
             candidates.map(({ player, where }) => (
               <Pressable
                 key={player.id}
-                onPress={() => onPick(player)}
+                onPress={() => {
+                  onClose();
+                  onPick(player);
+                }}
                 accessibilityRole="button"
                 style={[ROW, { borderColor: colors.line, backgroundColor: colors.raised }]}
                 className="active:opacity-60"

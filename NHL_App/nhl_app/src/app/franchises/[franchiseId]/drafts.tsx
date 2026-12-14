@@ -167,7 +167,6 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
   };
 
   const confirmSign = (prospect: Prospect, roster: Roster) => {
-    setSheet(null);
     Alert.alert(`Add ${prospect.name} to the ${roster}?`, "They'll leave the draft list.", [
       { text: "Cancel", style: "cancel" },
       { text: "Add", onPress: () => signProspect.mutate({ prospect, roster }, { onError: showSaveError }) },
@@ -175,7 +174,6 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
   };
 
   const confirmDeleteProspect = (prospect: Prospect) => {
-    setSheet(null);
     confirmDestructive({
       title: `Delete ${prospect.name}?`,
       action: "Delete",
@@ -184,7 +182,6 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
   };
 
   const confirmDeleteClass = (draftClass: DraftClassWithItems) => {
-    setSheet(null);
     confirmDestructive({
       title: `Delete ${draftClass.label}?`,
       message: "Its picks and prospects will be removed.",
@@ -199,7 +196,7 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
     }
     if (sheet.kind === "class") {
       return [
-        { label: "Rename", onPress: () => { setSheet(null); setForm({ kind: "class", mode: "rename" }); } },
+        { label: "Rename", onPress: () => setForm({ kind: "class", mode: "rename" }) },
         { label: "Delete class", destructive: true, onPress: () => confirmDeleteClass(selected) },
       ];
     }
@@ -207,7 +204,7 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
       const { prospect } = sheet;
       const missing = canJoinTeam(prospect) ? undefined : "Add position and overall first";
       return [
-        { label: "Edit details", onPress: () => { setSheet(null); setForm({ kind: "prospect", prospect }); } },
+        { label: "Edit details", onPress: () => setForm({ kind: "prospect", prospect }) },
         { label: "Add to NHL", disabledReason: missing, onPress: () => confirmSign(prospect, "NHL") },
         { label: "Add to AHL", disabledReason: missing, onPress: () => confirmSign(prospect, "AHL") },
         { label: "Delete", destructive: true, onPress: () => confirmDeleteProspect(prospect) },
@@ -217,16 +214,13 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
     const prospect = prospectFor(pick);
     return [
       prospect
-        ? { label: `Edit ${prospect.name}`, onPress: () => { setSheet(null); setForm({ kind: "prospect", prospect }); } }
-        : {
-            label: "Add prospect",
-            onPress: () => { setSheet(null); setForm({ kind: "prospect", prospect: null, pickId: pick.id }); },
-          },
-      { label: "Edit pick", onPress: () => { setSheet(null); setForm({ kind: "pick", pick }); } },
+        ? { label: `Edit ${prospect.name}`, onPress: () => setForm({ kind: "prospect", prospect }) }
+        : { label: "Add prospect", onPress: () => setForm({ kind: "prospect", prospect: null, pickId: pick.id }) },
+      { label: "Edit pick", onPress: () => setForm({ kind: "pick", pick }) },
       {
         label: "Delete pick",
         destructive: true,
-        onPress: () => { setSheet(null); deletePick.mutate(pick.id, { onError: showSaveError }); },
+        onPress: () => deletePick.mutate(pick.id, { onError: showSaveError }),
       },
     ];
   };

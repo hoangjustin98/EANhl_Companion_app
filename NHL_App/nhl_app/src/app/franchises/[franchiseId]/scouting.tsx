@@ -101,7 +101,6 @@ function ScoutingView({ franchiseId, data }: { franchiseId: number; data: Scouti
   };
 
   const confirmRelease = (scout: Scout) => {
-    setSheet(null);
     confirmDestructive({
       title: `Release ${scout.name}?`,
       action: "Release",
@@ -110,7 +109,6 @@ function ScoutingView({ franchiseId, data }: { franchiseId: number; data: Scouti
   };
 
   const confirmDeleteReminder = (reminder: ScoutingReminder) => {
-    setSheet(null);
     confirmDestructive({
       title: `Delete ${reminder.label}?`,
       action: "Delete",
@@ -122,7 +120,7 @@ function ScoutingView({ franchiseId, data }: { franchiseId: number; data: Scouti
     if (sheet?.kind === "reminder") {
       const { reminder } = sheet;
       return [
-        { label: "Edit reminder", onPress: () => { setSheet(null); setForm({ kind: "reminder", reminder }); } },
+        { label: "Edit reminder", onPress: () => setForm({ kind: "reminder", reminder }) },
         { label: "Delete reminder", destructive: true, onPress: () => confirmDeleteReminder(reminder) },
       ];
     }
@@ -130,8 +128,7 @@ function ScoutingView({ franchiseId, data }: { franchiseId: number; data: Scouti
       const { scout, area } = sheet;
       return SCOUT_GRADES.map((grade) => ({
         label: grade,
-        onPress: () => {
-          setSheet(null);
+        onPress: () =>
           updateScout.mutate(
             {
               scoutId: scout.id,
@@ -143,8 +140,7 @@ function ScoutingView({ franchiseId, data }: { franchiseId: number; data: Scouti
               },
             },
             { onError: showSaveError },
-          );
-        },
+          ),
       }));
     }
     if (sheet?.kind !== "scout") {
@@ -156,11 +152,10 @@ function ScoutingView({ franchiseId, data }: { franchiseId: number; data: Scouti
         setSheet({ kind: "grade", scout, area });
         return;
       }
-      setSheet(null);
       moveScout.mutate({ scoutId: scout.id, area }, { onError: showSaveError });
     };
     return [
-      { label: "Edit scout", onPress: () => { setSheet(null); setForm({ kind: "scout", scout }); } },
+      { label: "Edit scout", onPress: () => setForm({ kind: "scout", scout }) },
       ...SCOUTING_AREAS.filter((area) => area !== scout.area).map((area) => ({
         label: `Move to ${area} · ${scout.grades[area] ?? "no grade"}`,
         onPress: () => move(area),
