@@ -4,7 +4,6 @@ import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import {
   confirmDestructive,
   confirmNewSeasonBeforeClass,
-  confirmRemoveOverall,
   showSaveError,
 } from "@/components/alerts";
 import { Button } from "@/components/Button";
@@ -38,8 +37,7 @@ import {
 import { useFranchise } from "@/hooks/useFranchise";
 import { useFranchiseIdParam } from "@/hooks/useFranchiseIdParam";
 import { useStartNewSeason } from "@/hooks/useFranchiseMutations";
-import { useOverallHistory } from "@/hooks/useOverallHistory";
-import { useDeleteOverallEntry } from "@/hooks/useOverallHistoryMutations";
+import { useOverallHistoryEditor } from "@/hooks/useOverallHistory";
 import { canJoinTeam, toRoundPick } from "@/lib/draft";
 import { comparePositions } from "@/lib/lineup";
 
@@ -98,8 +96,11 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
   const deleteProspect = useDeleteProspect(franchise.id);
   const signProspect = useSignProspect(franchise.id);
   const editedProspect = form?.kind === "prospect" ? form.prospect : null;
-  const history = useOverallHistory(franchise.id, editedProspect ? { prospectId: editedProspect.id } : null);
-  const deleteOverallEntry = useDeleteOverallEntry(franchise.id);
+  const history = useOverallHistoryEditor(
+    franchise.id,
+    editedProspect ? { prospectId: editedProspect.id } : null,
+    showSaveError,
+  );
 
   // Falls back to the first class when nothing is chosen yet or the chosen one was deleted.
   const selected = classes.find((c) => c.id === selectedId) ?? classes[0] ?? null;
@@ -394,10 +395,8 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
         initialPickId={form?.kind === "prospect" ? (form.pickId ?? null) : null}
         openPicks={openPicksFor(form?.kind === "prospect" ? form.prospect : null)}
         saving={addProspect.isPending || updateProspect.isPending}
-        history={history.data ?? []}
-        onRemoveHistoryEntry={(entry) =>
-          confirmRemoveOverall(entry, () => deleteOverallEntry.mutate(entry.id, { onError: showSaveError }))
-        }
+        history={history.entries}
+        onRemoveHistoryEntry={history.remove}
         onSubmit={submitProspect}
         onCancel={closeForm}
       />
