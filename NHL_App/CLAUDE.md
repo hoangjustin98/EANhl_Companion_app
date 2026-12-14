@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A phone app companion for EA NHL franchise mode (see README.md). A save is a **franchise**; each franchise has an **NHL team** and an **AHL team** (the `roster` column), and its own draft. "Team" in code means the NHL or AHL side, never the franchise. It has two features:
+A phone app companion for EA NHL franchise mode (see the repo's root [README.md](../README.md)). A save is a **franchise**; each franchise has an **NHL team** and an **AHL team** (the `roster` column), and its own draft. "Team" in code means the NHL or AHL side, never the franchise. It has two features:
 - **Lineups:** the user enters their roster by hand for an NHL team and an AHL team. The default is 13 F / 7 D / 2 G, and any section can hold more players. Players can be viewed by line (4 forward lines of LW-C-RW plus a 13th F; 3 D pairs of LD-RD plus a 7th D; goalies as Starter and Backup) or by role (3 PP units of 5, 3 PK units of 4, each with positions).
 - **Draft pick math:** convert an overall pick number into its round and its pick within that round, and back. Every round has 32 picks, or 33 if the user created a custom team, so the math depends on that setting. E.g. #87 overall is round 3, pick 23 in a 32-team league, or round 3, pick 21 in a 33-team league.
 
