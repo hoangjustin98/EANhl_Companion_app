@@ -109,7 +109,6 @@ export default function LineupsScreen() {
 
   const pick = (candidate: Player) => {
     if (!sheet) return;
-    setSheet(null);
     if (sheet.kind === "unit") {
       setUnitSpot.mutate({ unit: sheet.unit, spot: sheet.spot, playerId: candidate.id }, { onError: showSaveError });
     } else if (sheet.target) {
@@ -120,7 +119,6 @@ export default function LineupsScreen() {
   };
 
   const confirmTransfer = (player: Player) => {
-    setSheet(null);
     const toRoster: Roster = player.roster === "NHL" ? "AHL" : "NHL";
     const transfer = () => transferPlayer.mutate({ player, toRoster }, { onError: showSaveError });
     const unitNames = (units.data ?? []).filter((u) => u.players.some((p) => p.id === player.id)).map((u) => u.name);
@@ -140,7 +138,6 @@ export default function LineupsScreen() {
   };
 
   const confirmRelease = (player: Player) => {
-    setSheet(null);
     confirmDestructive({
       title: `Release ${player.name}?`,
       message: "They'll be removed from the lineup and any special-teams units.",
@@ -169,29 +166,20 @@ export default function LineupsScreen() {
         {
           label: "Remove from unit",
           destructive: true,
-          onPress: () => {
-            setSheet(null);
-            clearUnitSpot.mutate({ unitId: sheet.unit.id, spot: sheet.spot }, { onError: showSaveError });
-          },
+          onPress: () => clearUnitSpot.mutate({ unitId: sheet.unit.id, spot: sheet.spot }, { onError: showSaveError }),
         },
       ];
     }
     const actions: SheetActionItem[] = [
       {
         label: "Edit details",
-        onPress: () => {
-          setForm({ mode: "edit", player: occupant });
-          setSheet(null);
-        },
+        onPress: () => setForm({ mode: "edit", player: occupant }),
       },
     ];
     if (isDressed(occupant)) {
       actions.push({
         label: "Move to extras",
-        onPress: () => {
-          setSheet(null);
-          move(occupant.id, { kind: "extras" });
-        },
+        onPress: () => move(occupant.id, { kind: "extras" }),
       });
     }
     actions.push({
@@ -261,7 +249,7 @@ export default function LineupsScreen() {
         title={viewing?.name ?? ""}
         actions={
           viewing
-            ? [{ label: "Edit details", onPress: () => { setViewing(null); setForm({ mode: "edit", player: viewing }); } }]
+            ? [{ label: "Edit details", onPress: () => setForm({ mode: "edit", player: viewing }) }]
             : []
         }
         onClose={() => setViewing(null)}

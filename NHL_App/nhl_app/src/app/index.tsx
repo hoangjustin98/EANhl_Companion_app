@@ -70,7 +70,6 @@ export default function FranchisesScreen() {
   };
 
   const confirmDelete = (franchise: Franchise) => {
-    setSheet(null);
     confirmDestructive({
       title: `Delete ${franchise.name}?`,
       message: "This removes its lineups, drafts and scouting for good.",
@@ -142,7 +141,7 @@ export default function FranchisesScreen() {
         actions={
           sheet
             ? [
-                { label: "Edit franchise", onPress: () => { setSheet(null); setForm({ franchise: sheet }); } },
+                { label: "Edit franchise", onPress: () => setForm({ franchise: sheet }) },
                 { label: "Delete franchise", destructive: true, onPress: () => confirmDelete(sheet) },
               ]
             : []
