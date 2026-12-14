@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 
+import { confirmRemoveOverall } from "@/components/alerts";
 import type { OverallEntry } from "@/db/types";
 import { COLORS } from "@/lib/theme";
 
@@ -20,7 +21,7 @@ const ENTRY = {
 
 type OverallHistoryProps = { entries: OverallEntry[]; onRemove: (entry: OverallEntry) => void };
 
-/** Past overalls, newest first; tapping one offers to remove it. */
+/** Past overalls, newest first; tapping one asks before calling `onRemove`. */
 export function OverallHistory({ entries, onRemove }: OverallHistoryProps) {
   if (entries.length === 0) {
     return null;
@@ -32,7 +33,7 @@ export function OverallHistory({ entries, onRemove }: OverallHistoryProps) {
         {entries.map((entry) => (
           <Pressable
             key={entry.id}
-            onPress={() => onRemove(entry)}
+            onPress={() => confirmRemoveOverall(entry, () => onRemove(entry))}
             accessibilityRole="button"
             accessibilityLabel={`Remove ${entry.overall}`}
             style={ENTRY}

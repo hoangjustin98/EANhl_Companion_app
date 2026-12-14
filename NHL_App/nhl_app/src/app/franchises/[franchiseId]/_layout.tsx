@@ -7,6 +7,7 @@ import { showSaveError } from "@/components/alerts";
 import { NotesPanel } from "@/components/franchises/NotesPanel";
 import { StatusView } from "@/components/StatusView";
 import { TeamThemeProvider } from "@/components/ThemeProvider";
+import { FranchiseProvider } from "@/hooks/useCurrentFranchise";
 import { useFranchise } from "@/hooks/useFranchise";
 import { useFranchiseIdParam } from "@/hooks/useFranchiseIdParam";
 import { useSetFranchiseNotes } from "@/hooks/useFranchiseMutations";
@@ -91,34 +92,36 @@ function FranchiseTabs({ franchiseId }: { franchiseId: number }) {
           ),
         }}
       />
-      <Tabs
-        screenOptions={{
-          headerShown: false,
-          tabBarActiveTintColor: teamAccent(franchise.primaryColor, franchise.secondaryColor),
-        }}
-      >
-        <Tabs.Screen
-          name="lineups"
-          options={{
-            title: "Lineups",
-            tabBarIcon: ({ color, size }) => <TabIcon name="people" color={color} size={size} />,
+      <FranchiseProvider franchise={franchise}>
+        <Tabs
+          screenOptions={{
+            headerShown: false,
+            tabBarActiveTintColor: teamAccent(franchise.primaryColor, franchise.secondaryColor),
           }}
-        />
-        <Tabs.Screen
-          name="drafts"
-          options={{
-            title: "Drafts",
-            tabBarIcon: ({ color, size }) => <TabIcon name="list" color={color} size={size} />,
-          }}
-        />
-        <Tabs.Screen
-          name="scouting"
-          options={{
-            title: "Scouting",
-            tabBarIcon: ({ color, size }) => <TabIcon name="search" color={color} size={size} />,
-          }}
-        />
-      </Tabs>
+        >
+          <Tabs.Screen
+            name="lineups"
+            options={{
+              title: "Lineups",
+              tabBarIcon: ({ color, size }) => <TabIcon name="people" color={color} size={size} />,
+            }}
+          />
+          <Tabs.Screen
+            name="drafts"
+            options={{
+              title: "Drafts",
+              tabBarIcon: ({ color, size }) => <TabIcon name="list" color={color} size={size} />,
+            }}
+          />
+          <Tabs.Screen
+            name="scouting"
+            options={{
+              title: "Scouting",
+              tabBarIcon: ({ color, size }) => <TabIcon name="search" color={color} size={size} />,
+            }}
+          />
+        </Tabs>
+      </FranchiseProvider>
       {notesOpen ? (
         <NotesPanel
           text={draft}

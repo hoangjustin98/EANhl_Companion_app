@@ -10,9 +10,8 @@ import { CHIPS } from "@/components/formStyles";
 import { useTheme } from "@/components/ThemeProvider";
 import type { ScoutInput } from "@/db/scouting";
 import type { Scout, ScoutGrade } from "@/db/types";
+import { MAX_NAME_LENGTH } from "@/lib/name";
 import { SCOUT_GRADES, SCOUTING_AREAS, SCOUTING_REGIONS } from "@/lib/scouting";
-
-const MAX_NAME_LENGTH = 30;
 
 // Plain styles: some Tailwind layout classes didn't apply on the phone.
 const GRADE_LIST = { width: "100%", maxWidth: 360, gap: 8 } as const;

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
 
-import { confirmDestructive, confirmNewSeason, confirmRemoveOverall, showSaveError } from "@/components/alerts";
+import { confirmDestructive, confirmNewSeason, showSaveError } from "@/components/alerts";
 import { Button } from "@/components/Button";
 import { SectionHeader } from "@/components/Card";
 import { LineCard, type LineCardSlot } from "@/components/lineups/LineCard";
@@ -14,10 +14,9 @@ import { StatusView } from "@/components/StatusView";
 import { EditTheme } from "@/components/ThemeProvider";
 import type { PlayerInput } from "@/db/players";
 import type { LineupSlot, Player, Roster, UnitWithPlayers } from "@/db/types";
-import { useFranchiseIdParam } from "@/hooks/useFranchiseIdParam";
+import { useCurrentFranchise } from "@/hooks/useCurrentFranchise";
 import { useStartNewSeason } from "@/hooks/useFranchiseMutations";
-import { useOverallHistory } from "@/hooks/useOverallHistory";
-import { useDeleteOverallEntry } from "@/hooks/useOverallHistoryMutations";
+import { useOverallHistoryEditor } from "@/hooks/useOverallHistory";
 import {
   useAddPlayer,
   useMovePlayer,
@@ -72,14 +71,7 @@ type SheetState = LineupSheet | UnitSheet;
 type FormState = { mode: "add" } | { mode: "edit"; player: Player };
 
 export default function LineupsScreen() {
-  const franchiseId = useFranchiseIdParam();
-  if (franchiseId === null) {
-    return <StatusView kind="empty" message="Franchise not found" />;
-  }
-  return <Lineups franchiseId={franchiseId} />;
-}
-
-function Lineups({ franchiseId }: { franchiseId: number }) {
+  const franchiseId = useCurrentFranchise().id;
   const [roster, setRoster] = useState<Roster>("NHL");
   const [view, setView] = useState<LineupView>("lines");
   const [editing, setEditing] = useState(false);
@@ -96,8 +88,11 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
   const transferPlayer = useTransferPlayer(franchiseId);
   const setUnitSpot = useSetUnitSpot(franchiseId);
   const clearUnitSpot = useClearUnitSpot(franchiseId);
-  const history = useOverallHistory(franchiseId, form?.mode === "edit" ? { playerId: form.player.id } : null);
-  const deleteOverallEntry = useDeleteOverallEntry(franchiseId);
+  const history = useOverallHistoryEditor(
+    franchiseId,
+    form?.mode === "edit" ? { playerId: form.player.id } : null,
+    showSaveError,
+  );
   const startNewSeason = useStartNewSeason(franchiseId);
 
   const query = view === "lines" ? players : units;
@@ -291,10 +286,8 @@ function Lineups({ franchiseId }: { franchiseId: number }) {
             : NEW_PLAYER
         }
         saving={addPlayer.isPending || updatePlayer.isPending}
-        history={history.data ?? []}
-        onRemoveHistoryEntry={(entry) =>
-          confirmRemoveOverall(entry, () => deleteOverallEntry.mutate(entry.id, { onError: showSaveError }))
-        }
+        history={history.entries}
+        onRemoveHistoryEntry={history.remove}
         onSubmit={submitForm}
         onCancel={() => setForm(null)}
       />

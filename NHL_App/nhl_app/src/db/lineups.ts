@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
+import { previousOverallColumn } from "./overallHistory";
 import type { Player, Roster, SpecialTeamsUnit, UnitPlayerSpot, UnitWithPlayers } from "./types";
 
 const PLAYER_COLUMNS = `
@@ -10,7 +11,7 @@ const PLAYER_COLUMNS = `
   p.position,
   p.secondary_position AS secondaryPosition,
   p.overall,
-  (SELECT h.overall FROM overall_history h WHERE h.player_id = p.id AND h.this_season = 1 ORDER BY h.id DESC LIMIT 1) AS previousOverall,
+  ${previousOverallColumn("player_id")},
   p.age,
   p.potential,
   p.confidence,

@@ -4,7 +4,6 @@ import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import {
   confirmDestructive,
   confirmNewSeasonBeforeClass,
-  confirmRemoveOverall,
   showSaveError,
 } from "@/components/alerts";
 import { Button } from "@/components/Button";
@@ -35,11 +34,9 @@ import {
   useUpdatePick,
   useUpdateProspect,
 } from "@/hooks/useDraftMutations";
-import { useFranchise } from "@/hooks/useFranchise";
-import { useFranchiseIdParam } from "@/hooks/useFranchiseIdParam";
+import { useCurrentFranchise } from "@/hooks/useCurrentFranchise";
 import { useStartNewSeason } from "@/hooks/useFranchiseMutations";
-import { useOverallHistory } from "@/hooks/useOverallHistory";
-import { useDeleteOverallEntry } from "@/hooks/useOverallHistoryMutations";
+import { useOverallHistoryEditor } from "@/hooks/useOverallHistory";
 import { canJoinTeam, toRoundPick } from "@/lib/draft";
 import { comparePositions } from "@/lib/lineup";
 
@@ -56,27 +53,15 @@ type FormState =
   | { kind: "prospect"; prospect: Prospect | null; pickId?: number };
 
 export default function DraftsScreen() {
-  const franchiseId = useFranchiseIdParam();
-  if (franchiseId === null) {
-    return <StatusView kind="empty" message="Franchise not found" />;
-  }
-  return <DraftsLoader franchiseId={franchiseId} />;
-}
-
-function DraftsLoader({ franchiseId }: { franchiseId: number }) {
-  const franchise = useFranchise(franchiseId);
-  const classes = useDraftClasses(franchiseId);
-  if (franchise.isPending || classes.isPending) {
+  const franchise = useCurrentFranchise();
+  const classes = useDraftClasses(franchise.id);
+  if (classes.isPending) {
     return <StatusView kind="loading" />;
   }
-  if (franchise.isError || classes.isError) {
-    const error = franchise.error ?? classes.error;
-    return <StatusView kind="error" message="Couldn't load the draft." detail={error?.message} />;
+  if (classes.isError) {
+    return <StatusView kind="error" message="Couldn't load the draft." detail={classes.error.message} />;
   }
-  if (franchise.data === null) {
-    return <StatusView kind="empty" message="Franchise not found" />;
-  }
-  return <Drafts franchise={franchise.data} classes={classes.data} />;
+  return <Drafts franchise={franchise} classes={classes.data} />;
 }
 
 function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftClassWithItems[] }) {
@@ -98,8 +83,11 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
   const deleteProspect = useDeleteProspect(franchise.id);
   const signProspect = useSignProspect(franchise.id);
   const editedProspect = form?.kind === "prospect" ? form.prospect : null;
-  const history = useOverallHistory(franchise.id, editedProspect ? { prospectId: editedProspect.id } : null);
-  const deleteOverallEntry = useDeleteOverallEntry(franchise.id);
+  const history = useOverallHistoryEditor(
+    franchise.id,
+    editedProspect ? { prospectId: editedProspect.id } : null,
+    showSaveError,
+  );
 
   // Falls back to the first class when nothing is chosen yet or the chosen one was deleted.
   const selected = classes.find((c) => c.id === selectedId) ?? classes[0] ?? null;
@@ -394,10 +382,8 @@ function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftCl
         initialPickId={form?.kind === "prospect" ? (form.pickId ?? null) : null}
         openPicks={openPicksFor(form?.kind === "prospect" ? form.prospect : null)}
         saving={addProspect.isPending || updateProspect.isPending}
-        history={history.data ?? []}
-        onRemoveHistoryEntry={(entry) =>
-          confirmRemoveOverall(entry, () => deleteOverallEntry.mutate(entry.id, { onError: showSaveError }))
-        }
+        history={history.entries}
+        onRemoveHistoryEntry={history.remove}
         onSubmit={submitProspect}
         onCancel={closeForm}
       />
