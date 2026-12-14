@@ -11,7 +11,7 @@ import { SlotSheet, type SheetActionItem } from "@/components/SlotSheet";
 import { StatusView } from "@/components/StatusView";
 import type { ReminderInput, ScoutInput } from "@/db/scouting";
 import type { Scout, Scouting, ScoutingReminder } from "@/db/types";
-import { useFranchiseIdParam } from "@/hooks/useFranchiseIdParam";
+import { useCurrentFranchise } from "@/hooks/useCurrentFranchise";
 import { useStartNewSeason } from "@/hooks/useFranchiseMutations";
 import { useScouting } from "@/hooks/useScouting";
 import {
@@ -46,14 +46,7 @@ type SheetState =
 type FormState = { kind: "scout"; scout: Scout | null } | { kind: "reminder"; reminder: ScoutingReminder | null };
 
 export default function ScoutingScreen() {
-  const franchiseId = useFranchiseIdParam();
-  if (franchiseId === null) {
-    return <StatusView kind="empty" message="Franchise not found" />;
-  }
-  return <ScoutingLoader franchiseId={franchiseId} />;
-}
-
-function ScoutingLoader({ franchiseId }: { franchiseId: number }) {
+  const franchiseId = useCurrentFranchise().id;
   const scouting = useScouting(franchiseId);
   if (scouting.isPending) {
     return <StatusView kind="loading" />;

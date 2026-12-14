@@ -14,7 +14,7 @@ import { StatusView } from "@/components/StatusView";
 import { EditTheme } from "@/components/ThemeProvider";
 import type { PlayerInput } from "@/db/players";
 import type { LineupSlot, Player, Roster, UnitWithPlayers } from "@/db/types";
-import { useFranchiseIdParam } from "@/hooks/useFranchiseIdParam";
+import { useCurrentFranchise } from "@/hooks/useCurrentFranchise";
 import { useStartNewSeason } from "@/hooks/useFranchiseMutations";
 import { useOverallHistoryEditor } from "@/hooks/useOverallHistory";
 import {
@@ -71,14 +71,7 @@ type SheetState = LineupSheet | UnitSheet;
 type FormState = { mode: "add" } | { mode: "edit"; player: Player };
 
 export default function LineupsScreen() {
-  const franchiseId = useFranchiseIdParam();
-  if (franchiseId === null) {
-    return <StatusView kind="empty" message="Franchise not found" />;
-  }
-  return <Lineups franchiseId={franchiseId} />;
-}
-
-function Lineups({ franchiseId }: { franchiseId: number }) {
+  const franchiseId = useCurrentFranchise().id;
   const [roster, setRoster] = useState<Roster>("NHL");
   const [view, setView] = useState<LineupView>("lines");
   const [editing, setEditing] = useState(false);

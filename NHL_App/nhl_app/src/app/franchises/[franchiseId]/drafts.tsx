@@ -34,8 +34,7 @@ import {
   useUpdatePick,
   useUpdateProspect,
 } from "@/hooks/useDraftMutations";
-import { useFranchise } from "@/hooks/useFranchise";
-import { useFranchiseIdParam } from "@/hooks/useFranchiseIdParam";
+import { useCurrentFranchise } from "@/hooks/useCurrentFranchise";
 import { useStartNewSeason } from "@/hooks/useFranchiseMutations";
 import { useOverallHistoryEditor } from "@/hooks/useOverallHistory";
 import { canJoinTeam, toRoundPick } from "@/lib/draft";
@@ -54,27 +53,15 @@ type FormState =
   | { kind: "prospect"; prospect: Prospect | null; pickId?: number };
 
 export default function DraftsScreen() {
-  const franchiseId = useFranchiseIdParam();
-  if (franchiseId === null) {
-    return <StatusView kind="empty" message="Franchise not found" />;
-  }
-  return <DraftsLoader franchiseId={franchiseId} />;
-}
-
-function DraftsLoader({ franchiseId }: { franchiseId: number }) {
-  const franchise = useFranchise(franchiseId);
-  const classes = useDraftClasses(franchiseId);
-  if (franchise.isPending || classes.isPending) {
+  const franchise = useCurrentFranchise();
+  const classes = useDraftClasses(franchise.id);
+  if (classes.isPending) {
     return <StatusView kind="loading" />;
   }
-  if (franchise.isError || classes.isError) {
-    const error = franchise.error ?? classes.error;
-    return <StatusView kind="error" message="Couldn't load the draft." detail={error?.message} />;
+  if (classes.isError) {
+    return <StatusView kind="error" message="Couldn't load the draft." detail={classes.error.message} />;
   }
-  if (franchise.data === null) {
-    return <StatusView kind="empty" message="Franchise not found" />;
-  }
-  return <Drafts franchise={franchise.data} classes={classes.data} />;
+  return <Drafts franchise={franchise} classes={classes.data} />;
 }
 
 function Drafts({ franchise, classes }: { franchise: Franchise; classes: DraftClassWithItems[] }) {
