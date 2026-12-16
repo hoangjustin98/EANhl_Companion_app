@@ -6,6 +6,7 @@ import { confirmDestructive, showSaveError } from "@/components/alerts";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { FranchiseForm } from "@/components/franchises/FranchiseForm";
+import { FranchisesTitle } from "@/components/franchises/FranchisesTitle";
 import { SlotSheet } from "@/components/SlotSheet";
 import { StatusView } from "@/components/StatusView";
 import { useTheme } from "@/components/ThemeProvider";
@@ -83,6 +84,7 @@ export default function FranchisesScreen() {
       <Stack.Screen
         options={{
           title: "Franchises",
+          headerTitle: ({ children }) => <FranchisesTitle>{children}</FranchisesTitle>,
           headerRight: () => (
             <Pressable onPress={openNew} accessibilityRole="button" className="min-h-12 justify-center px-2">
               <Text className="text-lg font-semibold text-accent">+ New</Text>
